@@ -37,6 +37,9 @@
 # Every pipeline starts the children: trigger rules are evaluated before release:prepare:* knows.
 .release:trigger:
   stage: release
+  # Forwarded, global variables would override the children's, expanded without CI_PROJECT_DIR.
+  inherit:
+    variables: false
   variables:
     PARENT_PIPELINE_ID: $CI_PIPELINE_ID
     RELEASABLE: $RELEASABLE
