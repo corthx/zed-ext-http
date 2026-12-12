@@ -20,6 +20,9 @@
 .if-merge-request-renovate: &if-merge-request-renovate
   if: '$CI_PIPELINE_SOURCE == "merge_request_event" && $CI_MERGE_REQUEST_SOURCE_BRANCH_NAME =~ /^renovate\//'
 
+.if-merge-request-release: &if-merge-request-release
+  if: '$CI_PIPELINE_SOURCE == "merge_request_event" && $CI_MERGE_REQUEST_SOURCE_BRANCH_NAME == "release"'
+
 .if-merge-request-label-tofu-plan: &if-merge-request-label-tofu-plan
   if: '$CI_PIPELINE_SOURCE == "merge_request_event" && $CI_MERGE_REQUEST_LABELS =~ /(^|,)tofu:plan(,|$)/'
 
@@ -43,6 +46,9 @@
 
 # --- Change-pattern anchors (bare lists; aliased into a rule's `changes:`) ----
 
+.extension-version-patterns: &extension-version-patterns
+  - extension.toml
+
 .gitlab-ci-patterns: &gitlab-ci-patterns
   - .gitlab-ci.yml
   - .gitlab/ci/**/*
@@ -60,10 +66,18 @@
   - runner/**/*
   - mise.toml
   - mise.ci.toml
-  - ci/zig-*
+  - ci/linux/bin/*
   - .mise/rust.toml
   - .gitlab/ci/global.gitlab-ci.yml
   - .gitlab/ci/test.gitlab-ci.yml
+
+.runner-macos-lint-patterns: &runner-macos-lint-patterns
+  - runner/**/*
+  - mise.toml
+  - mise.ci.toml
+  - ci/linux/bin/*
+  - .gitlab/ci/global.gitlab-ci.yml
+  - .gitlab/ci/lint.gitlab-ci.yml
 
 .extension-patterns: &extension-patterns
   - Cargo.toml
@@ -71,7 +85,7 @@
   - src/**/*
   - mise.toml
   - mise.ci.toml
-  - ci/zig-*
+  - ci/linux/bin/*
   - .mise/rust.toml
   - .gitlab/ci/global.gitlab-ci.yml
   - .gitlab/ci/build.gitlab-ci.yml
@@ -83,6 +97,28 @@
   - .mise/httpyac.toml
   - .gitlab/ci/global.gitlab-ci.yml
   - .gitlab/ci/test.gitlab-ci.yml
+
+.runner-build-patterns: &runner-build-patterns
+  - runner/**/*
+  - mise.toml
+  - mise.ci.toml
+  - ci/linux/bin/*
+  - .mise/rust.toml
+  - .gitlab/ci/global.gitlab-ci.yml
+  - .gitlab/ci/build.gitlab-ci.yml
+  - .gitlab/ci/dist.gitlab-ci.yml
+
+.httpyac-build-patterns: &httpyac-build-patterns
+  - httpyac-dist/**/*
+  - mise.toml
+  - mise.ci.toml
+  - .mise/httpyac.toml
+  - .gitlab/ci/global.gitlab-ci.yml
+  - .gitlab/ci/build.gitlab-ci.yml
+  - .gitlab/ci/dist.gitlab-ci.yml
+
+.tofu-protected-tags-patterns: &tofu-protected-tags-patterns
+  - terraform/live/protected-tags/**/*
 
 .tofu-tofu-bot-patterns: &tofu-tofu-bot-patterns
   - terraform/live/tofu-bot/**/*
@@ -124,11 +160,13 @@
 
 # --- Composite rule sets (the public API — `!reference` these from jobs) ------
 
-# Replaces the component's own MR-only rule. Renovate's generated titles carry
-# no issue number, so they can never match; there is nothing hand-written to lint.
+# Replaces the component's own MR-only rule. Renovate's and the release MR's
+# titles carry no issue number, so they can never match.
 .lint:mr-title:rules:
   rules:
     - <<: *if-merge-request-renovate
+      when: never
+    - <<: *if-merge-request-release
       when: never
     - <<: *if-merge-request
 
@@ -160,6 +198,14 @@
   rules:
     - <<: *if-schedule-renovate
 
+.lint:runner:macos:rules:
+  rules:
+    - <<: *if-merge-request
+      changes: *runner-macos-lint-patterns
+    - <<: *if-default-branch
+      changes: *runner-macos-lint-patterns
+    - <<: *if-manual-run
+
 .test:runner:rules:
   rules:
     - <<: *if-merge-request
@@ -183,6 +229,49 @@
     - <<: *if-default-branch
       changes: *extension-patterns
     - <<: *if-manual-run
+
+# Default-branch builds run in the release child pipelines.
+.build:runner:linux:rules:
+  rules:
+    - <<: *if-merge-request
+      changes: *runner-build-patterns
+
+.build:httpyac:linux:rules:
+  rules:
+    - <<: *if-merge-request
+      changes: *httpyac-build-patterns
+
+.release:prepare:rules:
+  rules:
+    - <<: *if-default-branch
+    - <<: *if-manual-run
+
+.release:extension:rules:
+  rules:
+    - <<: *if-default-branch
+      changes: *extension-version-patterns
+    - <<: *if-manual-run
+
+.tofu:rules:plan:protected-tags:
+  rules:
+    - <<: *if-merge-request
+      changes: *tofu-protected-tags-patterns
+    - <<: *if-merge-request-label-tofu-plan
+    - <<: *if-merge-request-label-tofu-apply
+    - <<: *if-default-branch
+      changes: *tofu-protected-tags-patterns
+    - <<: *if-manual-run
+    - <<: *if-destroy-infra
+
+.tofu:rules:apply:protected-tags:
+  rules:
+    - <<: *if-merge-request-label-tofu-apply
+      when: manual
+    - <<: *if-default-branch
+      changes: *tofu-protected-tags-patterns
+      when: manual
+    - <<: *if-manual-run
+      when: manual
 
 .tofu:rules:plan:tofu-bot:
   rules:

@@ -16,3 +16,15 @@ build:extension:
     - !reference [".mise-before_script", before_script]
   script:
     - mise run rust:build
+
+build:httpyac:linux:
+  extends:
+    - .dist:httpyac:linux
+  rules:
+    - !reference [".build:httpyac:linux:rules", rules]
+
+build:runner:linux:
+  extends:
+    - .dist:runner:linux
+  rules:
+    - !reference [".build:runner:linux:rules", rules]

@@ -27,8 +27,9 @@ module "bot" {
   project         = "corthx/zed-ext-http"
   name            = "Renovate Bot"
   username        = "zed-ext-http-renovate-bot"
-  access_level    = "developer"
-  token_name      = "Renovate Bot Token used in Zed HTTP Extension GitLab CI"
+  # Automerging merges into the default branch, where only maintainers can merge.
+  access_level = "maintainer"
+  token_name   = "Renovate Bot Token used in Zed HTTP Extension GitLab CI"
   # The scopes Renovate documents for the GitLab platform.
   token_scopes = ["api", "read_user", "write_repository"]
 

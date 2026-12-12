@@ -1,0 +1,15 @@
+---
+
+include:
+  - local: .gitlab/ci/release/child.gitlab-ci.yml
+
+variables:
+  COMPONENT: extension
+  RELEASE_TAG_PREFIX: ""
+
+release:publish:extension:
+  extends:
+    - .release:publish
+  needs:
+    - pipeline: $PARENT_PIPELINE_ID
+      job: release:prepare:extension

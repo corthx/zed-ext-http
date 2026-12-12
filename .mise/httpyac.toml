@@ -13,3 +13,16 @@ run = [
   "bun install --frozen-lockfile",
   "bun run build",
 ]
+
+["httpyac:dist"]
+description = "Build the patched httpyac executables we ship into dist/, for the given Bun platforms"
+usage = 'arg "<platform>..." help="Bun platforms, e.g. darwin-arm64"'
+dir = "{{ config_root }}/httpyac-dist"
+run = '''
+set -eu
+bun install --frozen-lockfile
+bun run patch
+for platform in $usage_platform; do
+  bun build --compile --minify --target="bun-$platform" cli.js --outfile "../dist/httpyac-$platform"
+done
+'''

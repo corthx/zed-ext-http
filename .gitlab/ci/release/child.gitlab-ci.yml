@@ -1,0 +1,28 @@
+---
+
+include:
+  - local: .gitlab/ci/global.gitlab-ci.yml
+  - local: .gitlab/ci/release/shared.gitlab-ci.yml
+
+workflow:
+  name: "$RELEASE_PIPELINE_NAME"
+
+stages:
+  - build
+  - release
+
+# A child pipeline can't be empty.
+release:summary:
+  stage: release
+  extends:
+    - .not-interruptible
+  needs: []
+  variables:
+    GIT_STRATEGY: none
+  script:
+    - |
+      if [ "$RELEASABLE" = "true" ]; then
+        echo "+ $COMPONENT: $RELEASE_TAG"
+      else
+        echo "= $COMPONENT: nothing to release."
+      fi

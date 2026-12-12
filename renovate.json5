@@ -53,6 +53,28 @@
       ],
       extractVersionTemplate: "^v?(?<version>.+)$",
     },
+    {
+      customType: "regex",
+      managerFilePatterns: ["/^runner/src/httpyac\\.rs$/"],
+      matchStrings: ['pub const VERSION: &str = "(?<currentValue>[^"]+)";'],
+      depNameTemplate: "httpyac release",
+      datasourceTemplate: "gitlab-tags",
+      packageNameTemplate: "corthx/zed-ext-http",
+      registryUrlTemplate: "https://gitlab.com",
+      extractVersionTemplate: "^httpyac/(?<version>.+)$",
+      // Later builds of an httpyac version add a -N revision, ranked above it.
+      versioningTemplate: "regex:^(?<major>\\d+)\\.(?<minor>\\d+)\\.(?<patch>\\d+)(?:-(?<build>\\d+))?$",
+    },
+    {
+      customType: "regex",
+      managerFilePatterns: ["/^src/lib\\.rs$/"],
+      matchStrings: ['const RUNNER_VERSION: &str = "(?<currentValue>[^"]+)";'],
+      depNameTemplate: "runner release",
+      datasourceTemplate: "gitlab-tags",
+      packageNameTemplate: "corthx/zed-ext-http",
+      registryUrlTemplate: "https://gitlab.com",
+      extractVersionTemplate: "^runner/(?<version>.+)$",
+    },
   ],
 
   packageRules: [
@@ -121,6 +143,12 @@
       matchManagers: ["github-actions"],
       groupName: "github actions",
     },
+    // Crates compiled into what users run: an update is a fix, so it releases.
+    {
+      matchManagers: ["cargo"],
+      matchDepTypes: ["dependencies"],
+      semanticCommitType: "fix",
+    },
     // Cargo.lock pins the exact versions. "pin" would also rewrite Cargo.toml's
     // ranges as `=x.y.z`, which can make other crates' requirements unresolvable.
     {
@@ -141,13 +169,41 @@
       automerge: false,
       groupName: null,
     },
-    // CI only checks that patch-httpyac.js still applies. A bump also needs an
-    // httpyac-v* release, with VERSION and the checksums updated in runner/.
+    // Bundled into the httpyac executables: an update is a fix, so it releases.
+    {
+      matchManagers: ["npm"],
+      matchDepTypes: ["dependencies"],
+      semanticCommitType: "fix",
+    },
+    // Merging a bump releases httpyac/*, which the "httpyac release" rule
+    // below then brings to http-runner.
     {
       matchManagers: ["npm"],
       matchDepNames: ["httpyac"],
-      automerge: false,
       groupName: null,
+    },
+    {
+      matchDepNames: ["httpyac release"],
+      minimumReleaseAge: null,
+      semanticCommitType: "fix",
+      semanticCommitScope: "runner",
+      postUpgradeTasks: {
+        commands: [
+          "curl -fsSL https://gitlab.com/api/v4/projects/corthx%2Fzed-ext-http/packages/generic/httpyac/{{{newVersion}}}/SHA256SUMS -o runner/httpyac.sha256",
+        ],
+        fileFilters: ["runner/httpyac.sha256"],
+      },
+    },
+    {
+      matchDepNames: ["runner release"],
+      minimumReleaseAge: null,
+      semanticCommitType: "fix",
+      semanticCommitScope: "extension",
+    },
+    {
+      matchDepNames: ["httpyac release", "runner release"],
+      matchUpdateTypes: ["minor", "major"],
+      semanticCommitType: "feat",
     },
   ],
 

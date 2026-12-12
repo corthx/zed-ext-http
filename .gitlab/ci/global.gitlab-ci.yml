@@ -69,6 +69,26 @@ variables:
     TOOLSET: httpyac
     TOOLSET_TOOLS: "bun"
 
+.toolset:rust-zigbuild:
+  variables:
+    TOOLSET: rust-zigbuild
+    TOOLSET_TOOLS: "rust zig aqua:rust-cross/cargo-zigbuild"
+
+.toolset:rust-macos:
+  variables:
+    TOOLSET: rust-macos
+    TOOLSET_TOOLS: "rust"
+
+.toolset:git-cliff-glab:
+  variables:
+    TOOLSET: git-cliff-glab
+    TOOLSET_TOOLS: "git-cliff glab"
+
+# Self-hosted and unprotected: a runner enabled from another project can't be.
+.macos:
+  tags:
+    - macos
+
 # Base before_script: install the job's mise-managed tools and put them on PATH.
 # Pair it with one of the `.toolset:*` sets above.
 .mise-before_script:
@@ -110,7 +130,6 @@ variables:
     policy: pull-push
 
 # zig's C runtime for the target and the C objects it compiled (aws-lc-sys, ring).
-# Keyed on the zig version only, so all the Rust jobs share it.
 .zig-cache:
   cache:
     key:

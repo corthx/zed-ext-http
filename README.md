@@ -117,7 +117,7 @@ http-runner setup        # pre-download httpyac
 | -------------------------- | ----------------------------------------------------------------------------------------------- |
 | `HTTP_ENV`                 | Environment to use, like `--env`.                                                               |
 | `HTTP_RUNNER_HTTPYAC`      | Use this httpyac executable instead of the managed download (e.g. an `npm install -g httpyac`). |
-| `HTTP_RUNNER_RELEASES_URL` | Download httpyac from a mirror: a URL template with `{tag}` and `{asset}`.                      |
+| `HTTP_RUNNER_RELEASES_URL` | Download httpyac from a mirror: a URL template with `{version}` and `{asset}`.                  |
 | `HTTP_RUNNER_CONFIG_DIR`   | Where the environment selections are stored.                                                    |
 
 ## Contributing

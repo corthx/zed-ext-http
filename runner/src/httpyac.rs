@@ -5,9 +5,8 @@ use std::io::Read;
 use std::path::PathBuf;
 
 pub const VERSION: &str = "6.16.7";
-const RELEASE_URL: &str =
-    "https://gitlab.com/corthx/zed-ext-http/-/releases/{tag}/downloads/{asset}";
-/// `sha256  asset` lines (SHA256SUMS of the `httpyac-v<VERSION>` release).
+const RELEASE_URL: &str = "https://gitlab.com/api/v4/projects/corthx%2Fzed-ext-http/packages/generic/httpyac/{version}/{asset}";
+/// `sha256  asset` lines (SHA256SUMS of the `httpyac/<VERSION>` release).
 const CHECKSUMS: &str = include_str!("../httpyac.sha256");
 
 fn asset_name() -> Result<String> {
@@ -60,7 +59,7 @@ fn download(asset: &str, dest: &PathBuf) -> Result<()> {
     };
     let url = std::env::var("HTTP_RUNNER_RELEASES_URL")
         .unwrap_or_else(|_| RELEASE_URL.into())
-        .replace("{tag}", &format!("httpyac-v{VERSION}"))
+        .replace("{version}", VERSION)
         .replace("{asset}", asset);
     eprintln!("Downloading httpyac {VERSION} ({asset}), first run only…");
 

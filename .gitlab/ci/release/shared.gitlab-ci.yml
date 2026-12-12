@@ -1,0 +1,103 @@
+---
+
+.release:
+  stage: release
+  extends:
+    - .default-retry
+    - .not-interruptible
+    - .toolset:git-cliff-glab
+  cache:
+    - !reference [".mise-cache", cache]
+  variables:
+    GIT_DEPTH: 0
+  before_script:
+    - !reference [".mise-before_script", before_script]
+    - git fetch --quiet --tags --force
+
+.release:prepare:
+  extends:
+    - .release
+  artifacts:
+    paths:
+      - .release/
+    reports:
+      dotenv: release.env
+
+.release:export:
+  script:
+    - |
+      if [ -f ".release/$COMPONENT.tag" ]; then
+        tag=$(cat ".release/$COMPONENT.tag")
+        printf 'RELEASABLE=true\nRELEASE_TAG=%s\n' "$tag"
+        printf 'RELEASE_PIPELINE_NAME=Release %s %s\n' "$COMPONENT" "${tag#"$COMPONENT/"}"
+      else
+        printf 'RELEASABLE=false\nRELEASE_PIPELINE_NAME=Release %s: nothing to release\n' "$COMPONENT"
+      fi | tee release.env
+
+# Every pipeline starts the children: trigger rules are evaluated before release:prepare:* knows.
+.release:trigger:
+  stage: release
+  variables:
+    PARENT_PIPELINE_ID: $CI_PIPELINE_ID
+    RELEASABLE: $RELEASABLE
+    RELEASE_TAG: $RELEASE_TAG
+    RELEASE_PIPELINE_NAME: $RELEASE_PIPELINE_NAME
+  trigger:
+    strategy: depend
+
+.release:build:
+  rules:
+    - if: '$RELEASABLE == "true"'
+
+.release:publish:
+  extends:
+    - .release
+  rules:
+    - if: '$RELEASABLE == "true"'
+  resource_group: release-$COMPONENT
+  script:
+    - !reference [".release:check", script]
+    - !reference [".release:gitlab", script]
+
+.release:check:
+  script:
+    - tag=$(cat ".release/$COMPONENT.tag")
+    - base_tag=$(cat ".release/$COMPONENT.base")
+    - remote_tags=$(git ls-remote --tags origin)
+    - current_tag=$(printf '%s\n' "$remote_tags" | awk '{ print $2 }'
+        | sed -n "s#^refs/tags/\($RELEASE_TAG_PREFIX[0-9][^^]*\)\$#\1#p" | sort -V | tail -n 1)
+    - |
+      if [ "$current_tag" = "$tag" ]; then
+        tagged_commit=$(printf '%s\n' "$remote_tags" | awk -v ref="refs/tags/$tag^{}" '$2 == ref { print $1 }')
+        if [ -z "$tagged_commit" ]; then
+          tagged_commit=$(printf '%s\n' "$remote_tags" | awk -v ref="refs/tags/$tag" '$2 == ref { print $1 }')
+        fi
+        if [ "$tagged_commit" != "$CI_COMMIT_SHA" ]; then
+          echo "$tag was already released from another commit ($tagged_commit)." >&2
+          exit 1
+        fi
+        echo "$tag already exists on this commit: updating its release."
+      elif [ "$current_tag" != "$base_tag" ]; then
+        echo "$COMPONENT was released as $current_tag after this pipeline prepared $tag." >&2
+        exit 1
+      fi
+
+.release:gitlab:
+  script:
+    - glab auth login --job-token "$CI_JOB_TOKEN" --hostname "$CI_SERVER_FQDN" --api-protocol "$CI_SERVER_PROTOCOL"
+    - tag=$(cat ".release/$COMPONENT.tag")
+    - version=${tag#"$RELEASE_TAG_PREFIX"}
+    # Generic package versions can't hold a slash, so glab's --use-package-registry can't upload them.
+    - |
+      links=""
+      for file in dist/*; do
+        [ -f "$file" ] || continue
+        name=${file#dist/}
+        url="$CI_API_V4_URL/projects/$CI_PROJECT_ID/packages/generic/$COMPONENT/$version/$name"
+        curl --fail --silent --show-error --header "JOB-TOKEN: $CI_JOB_TOKEN" --upload-file "$file" "$url"
+        links="$links,{\"name\":\"$name\",\"url\":\"$url\",\"direct_asset_path\":\"/$name\",\"link_type\":\"package\"}"
+      done
+      set --
+      if [ -n "$links" ]; then set -- --assets-links "[${links#,}]"; fi
+      glab release create "$tag" --repo "$CI_PROJECT_PATH" --ref "$CI_COMMIT_SHA" \
+        --name "$COMPONENT $version" --tag-message "$COMPONENT $version" --notes-file ".release/$COMPONENT.md" "$@"

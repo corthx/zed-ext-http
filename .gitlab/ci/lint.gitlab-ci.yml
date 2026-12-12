@@ -36,3 +36,22 @@ lint:renovate-config:
   script:
     # --strict also fails on options Renovate would silently migrate.
     - renovate-config-validator --strict
+
+# MR pipelines never reach the macOS runner. Nothing is linked, so Apple's
+# frameworks aren't needed.
+lint:runner:macos:
+  stage: lint
+  needs: []
+  extends:
+    - .default-retry
+    - .interruptible
+    - .toolset:rust-zigbuild
+  cache:
+    - !reference [".mise-cache", cache]
+    - !reference [".zig-cache", cache]
+  rules:
+    - !reference [".lint:runner:macos:rules", rules]
+  before_script:
+    - !reference [".mise-before_script", before_script]
+  script:
+    - mise run rust:lint:macos

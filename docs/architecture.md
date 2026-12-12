@@ -15,8 +15,8 @@ servers and slash commands only, and no task variable points at the extension's 
 
 So the extension declares an `HTTP Runner` language server. When an `.http` file opens, Zed
 calls `language_server_command`, which is allowed to download files into the extension's
-working directory. It fetches `http-runner` from the `http-runner-v<extension version>`
-release into `bin/http-runner` and starts `http-runner lsp`, a small server
+working directory. It fetches `http-runner` from the `runner/<version>`
+release it pins into `bin/http-runner` and starts `http-runner lsp`, a small server
 that pre-downloads httpyac in the background and lets the user pick the environment of the
 nearest `http-client.env.json`:
 

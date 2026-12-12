@@ -24,3 +24,27 @@ run = "cargo build --locked --release --target wasm32-wasip2"
 ["rust:install:runner"]
 description = "Install http-runner on the PATH (~/.cargo/bin), where the extension and the tasks pick it up first"
 run = "cargo install --locked --path runner"
+
+["rust:dist:runner"]
+description = "Build the http-runner binaries we ship into dist/, for the given Rust targets"
+usage = 'arg "<target>..." help="Rust target triples, e.g. aarch64-apple-darwin"'
+run = '''
+set -eu
+mkdir -p dist
+for target in $usage_target; do
+  case $target in
+    x86_64-unknown-linux-gnu) asset=linux-x64 ;;
+    aarch64-unknown-linux-gnu) asset=linux-arm64 ;;
+    x86_64-apple-darwin) asset=darwin-x64 ;;
+    aarch64-apple-darwin) asset=darwin-arm64 ;;
+    *) echo "no release asset for $target" >&2; exit 1 ;;
+  esac
+  rustup target add "$target"
+  case $target in
+    # Links against glibc 2.17, so the binaries run on old distributions.
+    *-linux-gnu) cargo zigbuild --locked --release --manifest-path runner/Cargo.toml --target "$target.2.17" ;;
+    *) cargo build --locked --release --manifest-path runner/Cargo.toml --target "$target" ;;
+  esac
+  cp "runner/target/$target/release/http-runner" "dist/http-runner-$asset"
+done
+'''

@@ -7,13 +7,13 @@ use zed_extension_api::{
     LanguageServerInstallationStatus as Status, Os, Result, Worktree,
 };
 
-const RELEASE_URL: &str =
-    "https://gitlab.com/corthx/zed-ext-http/-/releases/{tag}/downloads/{asset}";
+const RELEASE_URL: &str = "https://gitlab.com/api/v4/projects/corthx%2Fzed-ext-http/packages/generic/runner/{version}/{asset}";
 /// Must match the path probed by the tasks in `languages/http/tasks.json`.
 const BINARY: &str = "bin/http-runner";
 /// http-runner keeps its files in this directory when it finds this marker next to itself.
 const VERSION_MARKER: &str = "bin/version";
-const VERSION: &str = env!("CARGO_PKG_VERSION");
+/// The `runner/<version>` release downloaded. Renovate bumps it.
+const RUNNER_VERSION: &str = "0.0.0";
 
 struct HttpRunnerExtension;
 
@@ -34,13 +34,13 @@ fn asset_name() -> Result<String> {
 
 fn is_installed() -> bool {
     fs::metadata(BINARY).is_ok_and(|m| m.is_file())
-        && fs::read_to_string(VERSION_MARKER).is_ok_and(|v| v.trim() == VERSION)
+        && fs::read_to_string(VERSION_MARKER).is_ok_and(|v| v.trim() == RUNNER_VERSION)
 }
 
 fn install(id: &LanguageServerId) -> Result<()> {
     let asset = asset_name()?;
     let url = RELEASE_URL
-        .replace("{tag}", &format!("http-runner-v{VERSION}"))
+        .replace("{version}", RUNNER_VERSION)
         .replace("{asset}", &asset);
     zed::set_language_server_installation_status(id, &Status::Downloading);
     fs::create_dir_all("bin").map_err(|e| format!("creating bin/: {e}"))?;
@@ -48,7 +48,8 @@ fn install(id: &LanguageServerId) -> Result<()> {
     zed::download_file(&url, BINARY, DownloadedFileType::Uncompressed)
         .map_err(|e| format!("downloading {url}: {e}"))?;
     zed::make_file_executable(BINARY)?;
-    fs::write(VERSION_MARKER, VERSION).map_err(|e| format!("writing {VERSION_MARKER}: {e}"))?;
+    fs::write(VERSION_MARKER, RUNNER_VERSION)
+        .map_err(|e| format!("writing {VERSION_MARKER}: {e}"))?;
     Ok(())
 }
 

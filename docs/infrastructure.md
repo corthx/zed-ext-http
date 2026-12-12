@@ -11,7 +11,8 @@ the GitLab UI: a manual change is reverted by the next apply.
 
 The units fall into three kinds:
 
-- **Project settings**, such as the labels (including `tofu:plan` / `tofu:apply`) and the issue boards.
+- **Project settings**, such as the labels (including `tofu:plan` / `tofu:apply`), the issue boards and the protected
+  tags.
 - **Bots**: service accounts whose tokens each unit stores as a CI/CD variable for the jobs that need them. The
   terraform provider bot authenticates the GitLab provider in every unit, and a separate rotator bot rotates the
   provider bot's own token. Every other bot serves a single job, such as posting plans on merge requests or running

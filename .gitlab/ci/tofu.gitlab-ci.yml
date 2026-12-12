@@ -80,6 +80,12 @@ include:
     GITLAB_TOFU_ROOT_DIR: terraform/live/labels
     GITLAB_TOFU_STATE_NAME: labels
 
+.unit:protected-tags:
+  extends: [.gitlab-provider-auth-via-provider-bot]
+  variables:
+    GITLAB_TOFU_ROOT_DIR: terraform/live/protected-tags
+    GITLAB_TOFU_STATE_NAME: protected-tags
+
 .unit:issue-boards:
   extends: [.gitlab-provider-auth-via-provider-bot]
   variables:
@@ -228,6 +234,25 @@ destroy:labels:
   extends: [.destroy, .unit:labels]
   needs:
     - destroy:issue-boards
+
+# --- protected tags ---
+plan:protected-tags:
+  extends: [.plan, .unit:protected-tags]
+  rules:
+    - !reference [".tofu:rules:plan:protected-tags", rules]
+
+apply:protected-tags:
+  extends: [.apply, .unit:protected-tags]
+  needs:
+    - plan:protected-tags
+    # Waits for provider-bot's rotation, if any, so this job's token stays valid.
+    - job: apply:terraform-provider-bot
+      optional: true
+  rules:
+    - !reference [".tofu:rules:apply:protected-tags", rules]
+
+destroy:protected-tags:
+  extends: [.destroy, .unit:protected-tags]
 
 # --- project issue boards ---
 plan:issue-boards:

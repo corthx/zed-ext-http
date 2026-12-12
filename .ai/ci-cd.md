@@ -17,8 +17,8 @@ The workflow rules in `.gitlab-ci.yml` decide whether a pipeline runs at all:
 - **MR pipelines** and **default-branch pushes**. Pushes to other branches get no pipeline until an MR exists.
 - **Schedules**, only when the schedule sets `SCHEDULE_TASK`. Jobs pick their schedule by its value.
 - **Web runs on the default branch**: a destroy pipeline when the `destroy_infra` input is `true` (sets
-  `DESTROY_INFRA=true`), a manual run otherwise (sets `MANUAL_RUN=true`). The manual-run rule must stay last so the more
-  specific web rules above it win.
+  `DESTROY_INFRA=true`), a manual run otherwise (sets `MANUAL_RUN=true`). The manual-run rule must stay last so the
+  more specific web rules above it win.
 
 Included files can't read inputs, so the workflow turns them into variables for the job rules. Each rule names its
 pipeline through `PIPELINE_NAME`.
@@ -61,10 +61,11 @@ Stages only group jobs in the pipeline UI. The execution order is the DAG formed
   entrypoint would reject the runner's `-c` flag.
 - **Tool sets** — each `.toolset:<name>` sets `TOOLSET` (the cache prefix) and `TOOLSET_TOOLS` (the mise tools to
   install). `.mise-before_script` installs them and activates the mise env. A job only gets the tools its set lists, so
-  a tool added to `mise.toml` must also be added to the sets that need it. `mise.ci.toml` (`MISE_ENV=ci`) holds the
-  CI-only tools and env.
+  a tool added to `mise.toml` must also be added to the sets that need it. `mise.ci.toml` holds the CI-only settings
+  and tools.
 - **Zig as the C toolchain** — the image has no compiler, which every job compiling Rust needs. Their tool sets include
-  `zig`, and `mise.ci.toml` points `CC`, `AR` and the host linker at the `ci/zig-cc` / `ci/zig-ar` wrappers.
+  `zig`, and `mise.ci.toml` puts the `cc` and `ar` wrappers of `ci/linux/bin/` on the `PATH`. The path is OS-named
+  (`ci/{{ os() }}/bin`), so it doesn't exist on macOS.
 - **Caches** — one hidden `.<name>-cache` each, keyed on the files that determine its content so it's only rebuilt when
   they change. The mise cache keeps one archive per tool set: a shared key would let the last job overwrite it with
   its own subset. A tool keeping its own cache outside `MISE_DATA_DIR` gets a separate cache, with its directory moved

@@ -1,0 +1,32 @@
+---
+
+include:
+  - local: .gitlab/ci/release/child.gitlab-ci.yml
+  - local: .gitlab/ci/dist.gitlab-ci.yml
+
+variables:
+  COMPONENT: httpyac
+  RELEASE_TAG_PREFIX: "httpyac/"
+
+build:httpyac:linux:
+  extends:
+    - .dist:httpyac:linux
+    - .release:build
+
+build:httpyac:macos:
+  extends:
+    - .dist:httpyac:macos
+    - .release:build
+
+release:publish:httpyac:
+  extends:
+    - .release:publish
+  needs:
+    - build:httpyac:linux
+    - build:httpyac:macos
+    - pipeline: $PARENT_PIPELINE_ID
+      job: release:prepare:httpyac
+  script:
+    - !reference [".release:check", script]
+    - (cd dist && sha256sum -- * > SHA256SUMS)
+    - !reference [".release:gitlab", script]

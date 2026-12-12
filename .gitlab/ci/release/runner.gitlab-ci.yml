@@ -1,0 +1,28 @@
+---
+
+include:
+  - local: .gitlab/ci/release/child.gitlab-ci.yml
+  - local: .gitlab/ci/dist.gitlab-ci.yml
+
+variables:
+  COMPONENT: runner
+  RELEASE_TAG_PREFIX: "runner/"
+
+build:runner:linux:
+  extends:
+    - .dist:runner:linux
+    - .release:build
+
+build:runner:macos:
+  extends:
+    - .dist:runner:macos
+    - .release:build
+
+release:publish:runner:
+  extends:
+    - .release:publish
+  needs:
+    - build:runner:linux
+    - build:runner:macos
+    - pipeline: $PARENT_PIPELINE_ID
+      job: release:prepare:runner

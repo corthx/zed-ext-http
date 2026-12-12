@@ -1,7 +1,7 @@
 ---
 
 # Pipeline-level interface parameters exposed in the "Run pipeline" UI.
-# Only used by the destroy pipeline; harmless for MR / default-branch runs.
+# Harmless for MR / default-branch runs.
 spec:
   inputs:
     destroy_infra:
@@ -17,6 +17,7 @@ stages:
   - lint
   - test
   - build
+  - release
   - plan
   - apply
   - cleanup

@@ -1,0 +1,108 @@
+["release:prepare:httpyac"]
+description = "Compute the next httpyac release and its notes into .release/ (creates nothing)"
+run = '''
+set -eu
+httpyac_version=$(sed -n 's/^ *"httpyac": "\(.*\)".*/\1/p' httpyac-dist/package.json)
+latest_revision=$(git tag --list "httpyac/$httpyac_version-[0-9]*" --sort=-v:refname | head -n 1)
+if [ -n "$latest_revision" ]; then
+  next_tag="httpyac/$httpyac_version-$((${latest_revision##*-} + 1))"
+elif git rev-parse -q --verify "refs/tags/httpyac/$httpyac_version" > /dev/null; then
+  next_tag="httpyac/$httpyac_version-1"
+else
+  next_tag="httpyac/$httpyac_version"
+fi
+mise run release:changes --tag "$next_tag" httpyac 'httpyac-dist/**'
+'''
+
+["release:prepare:runner"]
+description = "Compute the next runner release and its notes into .release/ (creates nothing)"
+run = '''
+set -eu
+rm -rf .release/runner.*
+httpyac_version_used_by_runner=$(sed -n 's/^pub const VERSION: &str = "\(.*\)";/\1/p' runner/src/httpyac.rs)
+if ! git rev-parse -q --verify "refs/tags/httpyac/$httpyac_version_used_by_runner" > /dev/null \
+  || [ ! -s runner/httpyac.sha256 ]; then
+  # Bootstrap only, to remove in https://gitlab.com/corthx/zed-ext-http/-/issues/12
+  if [ -z "$(git tag --list 'runner/[0-9]*')" ]; then
+    echo "= runner: holding the first release until httpyac/$httpyac_version_used_by_runner and its checksums."
+    exit 0
+  fi
+  echo "The runner uses httpyac/$httpyac_version_used_by_runner, which isn't released or has no checksums." >&2
+  exit 1
+fi
+mise run release:changes runner 'runner/**'
+'''
+
+["release:changes"]
+description = "Compute a component's next version and release notes from the commits touching the given paths, into .release/"
+hide = true
+usage = '''
+arg "<component>" help="httpyac or runner"
+arg "<paths>" help="Space-separated globs whose commits count for the component"
+flag "--tag <tag>" help="The tag to release under, instead of the version git-cliff computes"
+'''
+run = '''
+set -eu
+component=$usage_component
+rm -rf ".release/$component".*
+mkdir -p .release
+
+# With --include-path, git-cliff ignores tags on commits outside the paths: give it the range.
+latest_tag=$(git tag --list "$component/[0-9]*" --sort=-v:refname | head -n 1)
+set -f
+set --
+for path in $usage_paths; do set -- "$@" --include-path "$path"; done
+set +f
+set -- "$@" --tag-pattern "^$component/[0-9]"
+if [ -n "$latest_tag" ]; then set -- "$latest_tag..HEAD" "$@"; fi
+
+next_tag=$(GIT_CLIFF__BUMP__INITIAL_TAG="$component/0.1.0" git cliff "$@" --bumped-version 2>/dev/null)
+if [ "$next_tag" = "$latest_tag" ]; then
+  echo "= $component: nothing to release (latest: $latest_tag)"
+  exit 0
+fi
+next_tag=${usage_tag:-$next_tag}
+
+git cliff "$@" --tag "$next_tag" --strip all --output ".release/$component.md" 2>/dev/null
+echo "$next_tag" > ".release/$component.tag"
+echo "$latest_tag" > ".release/$component.base"
+printf '\n+ %s: %s\n' "$component" "$next_tag"
+cat ".release/$component.md"
+'''
+
+["release:bump:extension"]
+description = "Bump the extension to the version git-cliff computes from its commits, for its release MR"
+run = '''
+set -eu
+git fetch --quiet --tags --force
+runner_version_used_by_extension=$(sed -n 's/^const RUNNER_VERSION: &str = "\(.*\)";/\1/p' src/lib.rs)
+if ! git rev-parse -q --verify "refs/tags/runner/$runner_version_used_by_extension" > /dev/null; then
+  echo "The extension uses runner/$runner_version_used_by_extension, which isn't released." >&2
+  exit 1
+fi
+# Runner and httpyac changes reach the extension through its pin, a commit of its own.
+next_extension_version=$(GIT_CLIFF_EXCLUDE_PATH="runner/** httpyac-dist/**" git cliff --bumped-version)
+if [ "$next_extension_version" = "$(sed -n 's/^version = "\(.*\)"/\1/p' extension.toml | head -1)" ]; then
+  echo "Nothing to release."
+  exit 0
+fi
+mise run release:set-version Cargo.toml Cargo.lock zed-http-runner "$next_extension_version"
+sed -i.bak "s/^version = \".*\"/version = \"$next_extension_version\"/" extension.toml && rm extension.toml.bak
+echo "Bumped the extension to $next_extension_version."
+'''
+
+["release:set-version"]
+description = "Set a crate's version in its manifest and lock file"
+hide = true
+usage = '''
+arg "<manifest>"
+arg "<lockfile>"
+arg "<crate>"
+arg "<version>"
+'''
+run = '''
+set -eu
+sed -i.bak "/^\[package\]/,/^version = /s/^version = \".*\"/version = \"$usage_version\"/" "$usage_manifest"
+sed -i.bak "/^name = \"$usage_crate\"$/{n;s/^version = \".*\"/version = \"$usage_version\"/;}" "$usage_lockfile"
+rm "$usage_manifest.bak" "$usage_lockfile.bak"
+'''

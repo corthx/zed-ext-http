@@ -1,0 +1,69 @@
+---
+
+.dist-build:
+  stage: build
+  needs: []
+  extends:
+    - .default-retry
+    - .interruptible
+  before_script:
+    - !reference [".mise-before_script", before_script]
+  artifacts:
+    paths:
+      - dist/
+    expire_in: 1 week
+
+.dist:httpyac:linux:
+  extends:
+    - .dist-build
+    - .toolset:httpyac
+  cache:
+    - !reference [".mise-cache", cache]
+  script:
+    - mise run httpyac:dist linux-x64 linux-arm64
+    - dist/httpyac-linux-x64 --version
+
+# Bun can cross-compile these, but only a Mac gives them a valid (ad hoc) signature.
+.dist:httpyac:macos:
+  extends:
+    - .dist-build
+    - .toolset:httpyac
+    - .macos
+  cache:
+    - !reference [".mise-cache", cache]
+  script:
+    - mise run httpyac:dist darwin-arm64 darwin-x64
+    - dist/httpyac-darwin-arm64 --version
+    - if arch -x86_64 /usr/bin/true 2>/dev/null; then arch -x86_64 dist/httpyac-darwin-x64 --version; fi
+
+# Versions aren't committed: a release build takes its tag's.
+.dist:runner:
+  before_script:
+    - !reference [".mise-before_script", before_script]
+    - if [ -n "${RELEASE_TAG:-}" ]; then
+        mise run release:set-version runner/Cargo.toml runner/Cargo.lock http-runner "${RELEASE_TAG#runner/}"; fi
+
+.dist:runner:linux:
+  extends:
+    - .dist-build
+    - .dist:runner
+    - .toolset:rust-zigbuild
+  cache:
+    - !reference [".mise-cache", cache]
+    - !reference [".zig-cache", cache]
+  script:
+    - mise run rust:dist:runner x86_64-unknown-linux-gnu aarch64-unknown-linux-gnu
+    - dist/http-runner-linux-x64 --version
+
+.dist:runner:macos:
+  extends:
+    - .dist-build
+    - .dist:runner
+    - .toolset:rust-macos
+    - .macos
+  cache:
+    - !reference [".mise-cache", cache]
+  script:
+    - mise run rust:dist:runner aarch64-apple-darwin x86_64-apple-darwin
+    - dist/http-runner-darwin-arm64 --version
+    - if arch -x86_64 /usr/bin/true 2>/dev/null; then arch -x86_64 dist/http-runner-darwin-x64 --version; fi

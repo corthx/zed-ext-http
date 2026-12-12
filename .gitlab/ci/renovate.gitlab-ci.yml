@@ -25,5 +25,8 @@ renovate:
     # Otherwise a status posted before the MR pipeline exists creates an
     # `external` pipeline that GitLab can automerge.
     RENOVATE_X_GITLAB_SKIP_STATUS_WITHOUT_PIPELINE: "true"
+    # The postUpgradeTasks of renovate.json5 Renovate may run.
+    RENOVATE_ALLOWED_COMMANDS: "^curl -fsSL https://gitlab\\.com/api/v4/projects/corthx%2Fzed-ext-http/packages/generic\
+      /httpyac/[0-9a-z.-]+/SHA256SUMS -o runner/httpyac\\.sha256$"
   script:
     - renovate

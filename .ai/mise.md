@@ -11,7 +11,7 @@ to separate what is needed everywhere from what is only useful locally or in CI.
 | --------------- | ------------------------------------------------------------------------------ |
 | `mise.toml`     | Tools and tasks needed in both CI and local dev                                |
 | `mise.dev.toml` | Dev-only tools and hooks, loaded only when `MISE_ENV=dev`                      |
-| `mise.ci.toml`  | CI-only settings, tools and env, loaded only when `MISE_ENV=ci`                |
+| `mise.ci.toml`  | CI-only settings, tools, env and tasks, loaded only when `MISE_ENV=ci`         |
 | `.miserc.toml`  | Sets the default env to `dev` for local dev environments                       |
 | `.mise/*.toml`  | Topical task definitions, included via `[task_config] includes` in `mise.toml` |
 
@@ -51,4 +51,5 @@ When adding a new task:
 
 1. Put it in the topical `.mise/*.toml` file that fits its domain.
 2. Create a new file if no suitable one exists, and add it to the `includes` array in `mise.toml`.
-3. Never add tasks directly to `mise.toml`.
+3. Never add tasks directly to `mise.toml`. The exception is tasks that need CI-only tools: they go in `mise.ci.toml`,
+   so they only exist where their tools do.

@@ -21,20 +21,18 @@ jobs:
     name: Create GitHub release
     runs-on: ubuntu-latest
     steps:
-      - name: Checkout
-        uses: actions/checkout@v6.0.3
+      - name: Get the GitLab release
+        id: gitlab
+        uses: fjogeleit/http-request-action@v2.0.1
         with:
-          fetch-depth: 0
+          url: https://gitlab.com/api/v4/projects/corthx%2Fzed-ext-http/releases/${{ github.ref_name }}
+          method: GET
+          # The mirror may push the tag before GitLab has saved its release.
+          retry: 5
+          retryWait: 30000
 
-      - name: Generate release notes
-        id: cliff
-        uses: orhun/git-cliff-action@v4.8.0
-        with:
-          config: cliff.toml
-          args: --latest --strip all
-
-      - name: Create GitHub release
+      - name: Create the GitHub release
         uses: softprops/action-gh-release@v3.0.0
         with:
-          name: Release ${{ github.ref_name }}
-          body: ${{ steps.cliff.outputs.content }}
+          name: ${{ fromJSON(steps.gitlab.outputs.response).name }}
+          body: ${{ fromJSON(steps.gitlab.outputs.response).description }}
