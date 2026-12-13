@@ -22,11 +22,6 @@ rm -rf .release/runner.*
 httpyac_version_used_by_runner=$(sed -n 's/^pub const VERSION: &str = "\(.*\)";/\1/p' runner/src/httpyac.rs)
 if ! git rev-parse -q --verify "refs/tags/httpyac/$httpyac_version_used_by_runner" > /dev/null \
   || [ ! -s runner/httpyac.sha256 ]; then
-  # Bootstrap only, to remove in https://gitlab.com/corthx/zed-ext-http/-/issues/12
-  if [ -z "$(git tag --list 'runner/[0-9]*')" ]; then
-    echo "= runner: holding the first release until httpyac/$httpyac_version_used_by_runner and its checksums."
-    exit 0
-  fi
   echo "The runner uses httpyac/$httpyac_version_used_by_runner, which isn't released or has no checksums." >&2
   exit 1
 fi

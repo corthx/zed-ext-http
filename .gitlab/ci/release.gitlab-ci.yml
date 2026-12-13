@@ -66,11 +66,8 @@ release:prepare:extension:
   script:
     - rm -rf .release/extension.* && mkdir -p .release
     - version=$(sed -n 's/^version = "\(.*\)"/\1/p' extension.toml | head -1)
-    # The 0.0.0 branch is bootstrap only, to remove in https://gitlab.com/corthx/zed-ext-http/-/issues/12
     - |
-      if [ "$version" = 0.0.0 ]; then
-        echo "= extension: 0.0.0 is the placeholder before the first release."
-      elif git rev-parse -q --verify "refs/tags/$version" > /dev/null; then
+      if git rev-parse -q --verify "refs/tags/$version" > /dev/null; then
         echo "= extension: $version is already released."
       else
         git tag --list '[0-9]*' --sort=-v:refname | head -n 1 > .release/extension.base

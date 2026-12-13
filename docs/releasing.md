@@ -36,6 +36,9 @@ package needs.
 They run on every default-branch pipeline. Their versions are never committed: the tag holds them. Preview locally
 with `mise run release:prepare:runner` (or `httpyac`).
 
+The httpyac release the runner pins, and its checksums in `runner/httpyac.sha256`, must exist first, or the pipeline
+fails.
+
 ## The extension
 
 Zed's registry reads the version from `extension.toml`, so it's committed, and a person decides when to release it:
@@ -58,13 +61,5 @@ The runner it pins must be released first, or the task fails.
   new httpyac, run `mise run httpyac:patch` on Renovate's branch and adapt the patch, or drop it once upstream has fixed
   the bug.
 - **Major httpyac versions**, which Renovate doesn't merge on its own.
-- **The extension's releases**, prepared and merged by hand.
+- **The extension's releases**, started with `mise run release:bump:extension` and merged by hand.
 - **The Zed registry**, which needs a PR for each extension release ([#7](https://gitlab.com/corthx/zed-ext-http/-/issues/7)).
-
-## The first releases
-
-<!-- Bootstrap only, to remove in https://gitlab.com/corthx/zed-ext-http/-/issues/12 -->
-
-- httpyac is released by the first default-branch pipeline. Copy its `SHA256SUMS` into `runner/httpyac.sha256`.
-- Until then the runner waits. Later, pinning an unreleased httpyac fails the pipeline.
-- The extension starts at the `0.0.0` placeholder, which is never released.
