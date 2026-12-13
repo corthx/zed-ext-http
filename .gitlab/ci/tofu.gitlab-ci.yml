@@ -86,6 +86,12 @@ include:
     GITLAB_TOFU_ROOT_DIR: terraform/live/protected-tags
     GITLAB_TOFU_STATE_NAME: protected-tags
 
+.unit:project-settings:
+  extends: [.gitlab-provider-auth-via-provider-bot]
+  variables:
+    GITLAB_TOFU_ROOT_DIR: terraform/live/project-settings
+    GITLAB_TOFU_STATE_NAME: project-settings
+
 .unit:issue-boards:
   extends: [.gitlab-provider-auth-via-provider-bot]
   variables:
@@ -213,6 +219,24 @@ apply:pipeline-schedule:token-rotation:
 
 destroy:pipeline-schedule:token-rotation:
   extends: [.destroy, .unit:pipeline-schedule:token-rotation]
+
+# --- merge checks and main's protection ---
+# No destroy job: destroying gitlab_project would delete this project
+# (the module's prevent_destroy refuses it anyway).
+plan:project-settings:
+  extends: [.plan, .unit:project-settings]
+  rules:
+    - !reference [".tofu:rules:plan:project-settings", rules]
+
+apply:project-settings:
+  extends: [.apply, .unit:project-settings]
+  needs:
+    - plan:project-settings
+    # Waits for provider-bot's rotation, if any, so this job's token stays valid.
+    - job: apply:terraform-provider-bot
+      optional: true
+  rules:
+    - !reference [".tofu:rules:apply:project-settings", rules]
 
 # --- project labels ---
 plan:labels:

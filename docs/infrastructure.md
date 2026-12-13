@@ -11,8 +11,8 @@ the GitLab UI: a manual change is reverted by the next apply.
 
 The units fall into three kinds:
 
-- **Project settings**, such as the labels (including `tofu:plan` / `tofu:apply`), the issue boards and the protected
-  tags.
+- **Project settings**, such as the labels (including `tofu:plan` / `tofu:apply`), the issue boards, the protected
+  tags and the project's own settings.
 - **Bots**: service accounts whose tokens each unit stores as a CI/CD variable for the jobs that need them. The
   terraform provider bot authenticates the GitLab provider in every unit, and a separate rotator bot rotates the
   provider bot's own token. Every other bot serves a single job, such as posting plans on merge requests or running
@@ -22,9 +22,6 @@ The units fall into three kinds:
 GitLab manages the state: each unit has its own encrypted state, named after the unit. `backend "http" {}` stays empty
 in code, and the OpenTofu CI component fills it in. No state file or `.terraform` directory is ever committed; the
 `.terraform.lock.hcl` files are.
-
-Out of scope: the `gitlab_project` resource (visibility, merge request settings, protected branches and tags). Adopting
-it would mean importing the live project, and an apply could end up reconfiguring it.
 
 ## Day-to-day
 
@@ -53,4 +50,5 @@ the component are written twice (`mise.toml` and the component's `opentofu_versi
 ## Destroying the infrastructure
 
 Run a pipeline on the default branch with the `destroy_infra` input set to `true`. This exposes a manual `destroy`
-job per unit. Destroying `labels` and `issue-boards` deletes the project's labels and boards.
+job per unit, except `project-settings`, whose destroy would delete the project. Destroying `labels` and `issue-boards`
+deletes the project's labels and boards.

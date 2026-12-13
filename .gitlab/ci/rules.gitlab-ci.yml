@@ -126,6 +126,9 @@
 .tofu-labels-patterns: &tofu-labels-patterns
   - terraform/live/labels/**/*
 
+.tofu-project-settings-patterns: &tofu-project-settings-patterns
+  - terraform/live/project-settings/**/*
+
 .tofu-issue-boards-patterns: &tofu-issue-boards-patterns
   - terraform/live/issue-boards/**/*
 
@@ -448,6 +451,27 @@
     - <<: *if-manual-run
       when: manual
     - <<: *if-schedule-token-rotation
+
+# No destroy-infra rule: the unit has no destroy job.
+.tofu:rules:plan:project-settings:
+  rules:
+    - <<: *if-merge-request
+      changes: *tofu-project-settings-patterns
+    - <<: *if-merge-request-label-tofu-plan
+    - <<: *if-merge-request-label-tofu-apply
+    - <<: *if-default-branch
+      changes: *tofu-project-settings-patterns
+    - <<: *if-manual-run
+
+.tofu:rules:apply:project-settings:
+  rules:
+    - <<: *if-merge-request-label-tofu-apply
+      when: manual
+    - <<: *if-default-branch
+      changes: *tofu-project-settings-patterns
+      when: manual
+    - <<: *if-manual-run
+      when: manual
 
 .tofu:rules:destroy:
   rules:
