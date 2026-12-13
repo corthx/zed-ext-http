@@ -3,85 +3,47 @@
 include:
   - local: .gitlab/ci/release/shared.gitlab-ci.yml
 
-release:prepare:httpyac:
-  extends:
-    - .release:prepare
-  rules:
-    - !reference [".release:prepare:rules", rules]
-  needs:
-    - job: test:httpyac
-      optional: true
-      artifacts: false
-  variables:
-    COMPONENT: httpyac
-  script:
-    - mise run release:prepare:httpyac
-    - !reference [".release:export", script]
-
 release:httpyac:
   extends:
     - .release:trigger
   rules:
-    - !reference [".release:prepare:rules", rules]
+    - !reference [".release:rules", rules]
   needs:
-    - release:prepare:httpyac
-  trigger:
-    include: .gitlab/ci/release/httpyac.gitlab-ci.yml
-
-release:prepare:runner:
-  extends:
-    - .release:prepare
-  rules:
-    - !reference [".release:prepare:rules", rules]
-  needs:
-    - job: test:runner
+    - job: test:httpyac
       optional: true
       artifacts: false
-  variables:
-    COMPONENT: runner
-  script:
-    - mise run release:prepare:runner
-    - !reference [".release:export", script]
+  resource_group: release-httpyac
+  trigger:
+    include:
+      - local: .gitlab/ci/release/prepare.gitlab-ci.yml
+        inputs:
+          component: httpyac
 
 release:runner:
   extends:
     - .release:trigger
   rules:
-    - !reference [".release:prepare:rules", rules]
+    - !reference [".release:rules", rules]
   needs:
-    - release:prepare:runner
+    - job: test:runner
+      optional: true
+      artifacts: false
+  resource_group: release-runner
   trigger:
-    include: .gitlab/ci/release/runner.gitlab-ci.yml
-
-release:prepare:extension:
-  extends:
-    - .release:prepare
-  rules:
-    - !reference [".release:extension:rules", rules]
-  needs: []
-  variables:
-    COMPONENT: extension
-    # Same as in release:bump:extension.
-    GIT_CLIFF_EXCLUDE_PATH: "runner/** httpyac-dist/**"
-  script:
-    - rm -rf .release/extension.* && mkdir -p .release
-    - version=$(sed -n 's/^version = "\(.*\)"/\1/p' extension.toml | head -1)
-    - |
-      if git rev-parse -q --verify "refs/tags/$version" > /dev/null; then
-        echo "= extension: $version is already released."
-      else
-        git tag --list '[0-9]*' --sort=-v:refname | head -n 1 > .release/extension.base
-        git cliff --unreleased --tag "$version" --strip all --output .release/extension.md
-        echo "$version" > .release/extension.tag
-      fi
-    - !reference [".release:export", script]
+    include:
+      - local: .gitlab/ci/release/prepare.gitlab-ci.yml
+        inputs:
+          component: runner
 
 release:extension:
   extends:
     - .release:trigger
   rules:
     - !reference [".release:extension:rules", rules]
-  needs:
-    - release:prepare:extension
+  needs: []
+  resource_group: release-extension
   trigger:
-    include: .gitlab/ci/release/extension.gitlab-ci.yml
+    include:
+      - local: .gitlab/ci/release/prepare.gitlab-ci.yml
+        inputs:
+          component: extension

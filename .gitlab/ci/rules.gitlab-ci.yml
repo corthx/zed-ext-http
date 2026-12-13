@@ -244,7 +244,7 @@
     - <<: *if-merge-request
       changes: *httpyac-build-patterns
 
-.release:prepare:rules:
+.release:rules:
   rules:
     - <<: *if-default-branch
     - <<: *if-manual-run

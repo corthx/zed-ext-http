@@ -1,7 +1,7 @@
 ---
 
 include:
-  - local: .gitlab/ci/release/child.gitlab-ci.yml
+  - local: .gitlab/ci/release/package.gitlab-ci.yml
   - local: .gitlab/ci/dist.gitlab-ci.yml
 
 variables:
@@ -25,4 +25,4 @@ release:publish:runner:
     - build:runner:linux
     - build:runner:macos
     - pipeline: $PARENT_PIPELINE_ID
-      job: release:prepare:runner
+      job: release:prepare

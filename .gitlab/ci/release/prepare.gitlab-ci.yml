@@ -1,0 +1,56 @@
+---
+spec:
+  inputs:
+    component:
+      options: [httpyac, runner, extension]
+---
+
+include:
+  - local: .gitlab/ci/global.gitlab-ci.yml
+  - local: .gitlab/ci/release/shared.gitlab-ci.yml
+
+workflow:
+  name: "Release $[[ inputs.component ]]"
+
+variables:
+  COMPONENT: $[[ inputs.component ]]
+
+stages:
+  - prepare
+  - release
+
+# Runs under the trigger's resource group, so against the tags of every earlier release.
+release:prepare:
+  extends:
+    - .release
+  stage: prepare
+  needs: []
+  script:
+    - mise run release:prepare:$COMPONENT
+    - |
+      if [ -f ".release/$COMPONENT.tag" ]; then
+        tag=$(cat ".release/$COMPONENT.tag")
+        printf 'RELEASABLE=true\nRELEASE_TAG=%s\n' "$tag"
+        printf 'RELEASE_PIPELINE_NAME=Release %s %s\n' "$COMPONENT" "${tag#"$COMPONENT/"}"
+      else
+        printf 'RELEASABLE=false\nRELEASE_PIPELINE_NAME=Release %s: nothing to release\n' "$COMPONENT"
+      fi | tee release.env
+  artifacts:
+    paths:
+      - .release/
+    reports:
+      dotenv: release.env
+
+# Always triggered: its rules are evaluated before release:prepare knows.
+release:$[[ inputs.component ]]:
+  extends:
+    - .release:trigger
+  needs:
+    - release:prepare
+  variables:
+    PARENT_PIPELINE_ID: $CI_PIPELINE_ID
+    RELEASABLE: $RELEASABLE
+    RELEASE_TAG: $RELEASE_TAG
+    RELEASE_PIPELINE_NAME: $RELEASE_PIPELINE_NAME
+  trigger:
+    include: .gitlab/ci/release/$[[ inputs.component ]].gitlab-ci.yml

@@ -21,15 +21,17 @@ Versions come from the conventional commits since the component's last tag, comp
 
 Every package releases the same way, from a default-branch pipeline:
 
-1. `release:prepare:<package>` writes the next tag and its notes into `.release/`, or nothing.
-2. `release:<package>` starts the package's child pipeline (`.gitlab/ci/release/<package>.gitlab-ci.yml`), named
-   after what it releases.
-3. When something is due, the child builds the package's files, if any, and `release:publish:<package>` creates the
-   tag and the GitLab release, with the files in the generic package registry.
+1. `release:<package>` starts `.gitlab/ci/release/prepare.gitlab-ci.yml` for the package, holding the
+   `release-<package>` resource group until it finishes, so a package's releases run one at a time.
+2. There, `release:prepare` runs `mise run release:prepare:<package>` against the latest tags, writing the next tag and
+   its notes into `.release/`, or nothing.
+3. It then starts the package's own pipeline (`.gitlab/ci/release/<package>.gitlab-ci.yml`), named after the version.
+   When something is due, it builds the package's files, if any, and `release:publish:<package>` creates the tag and
+   the GitLab release, with the files in the generic package registry.
 
-Publishing refuses to run from a pipeline that's no longer the latest for that package, and a failed publish job can
-be retried. The jobs share the templates of `.gitlab/ci/release/shared.gitlab-ci.yml`, and each child adds what its
-package needs.
+Pipelines take their turn in any order: one whose commits an earlier turn already released finds nothing to release.
+A failed publish job can be retried. The jobs share the templates of `.gitlab/ci/release/shared.gitlab-ci.yml`, and
+each package's pipeline adds what it needs.
 
 ## httpyac and the runner
 

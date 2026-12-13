@@ -14,39 +14,13 @@
     - !reference [".mise-before_script", before_script]
     - git fetch --quiet --tags --force
 
-.release:prepare:
-  extends:
-    - .release
-  artifacts:
-    paths:
-      - .release/
-    reports:
-      dotenv: release.env
-
-.release:export:
-  script:
-    - |
-      if [ -f ".release/$COMPONENT.tag" ]; then
-        tag=$(cat ".release/$COMPONENT.tag")
-        printf 'RELEASABLE=true\nRELEASE_TAG=%s\n' "$tag"
-        printf 'RELEASE_PIPELINE_NAME=Release %s %s\n' "$COMPONENT" "${tag#"$COMPONENT/"}"
-      else
-        printf 'RELEASABLE=false\nRELEASE_PIPELINE_NAME=Release %s: nothing to release\n' "$COMPONENT"
-      fi | tee release.env
-
-# Every pipeline starts the children: trigger rules are evaluated before release:prepare:* knows.
 .release:trigger:
   stage: release
   # Forwarded, global variables would override the children's, expanded without CI_PROJECT_DIR.
   inherit:
     variables: false
-  variables:
-    PARENT_PIPELINE_ID: $CI_PIPELINE_ID
-    RELEASABLE: $RELEASABLE
-    RELEASE_TAG: $RELEASE_TAG
-    RELEASE_PIPELINE_NAME: $RELEASE_PIPELINE_NAME
   trigger:
-    strategy: depend
+    strategy: mirror
 
 .release:build:
   rules:
@@ -57,7 +31,6 @@
     - .release
   rules:
     - if: '$RELEASABLE == "true"'
-  resource_group: release-$COMPONENT
   script:
     - !reference [".release:check", script]
     - !reference [".release:gitlab", script]
@@ -65,24 +38,13 @@
 .release:check:
   script:
     - tag=$(cat ".release/$COMPONENT.tag")
-    - base_tag=$(cat ".release/$COMPONENT.base")
-    - remote_tags=$(git ls-remote --tags origin)
-    - current_tag=$(printf '%s\n' "$remote_tags" | awk '{ print $2 }'
-        | sed -n "s#^refs/tags/\($RELEASE_TAG_PREFIX[0-9][^^]*\)\$#\1#p" | sort -V | tail -n 1)
     - |
-      if [ "$current_tag" = "$tag" ]; then
-        tagged_commit=$(printf '%s\n' "$remote_tags" | awk -v ref="refs/tags/$tag^{}" '$2 == ref { print $1 }')
-        if [ -z "$tagged_commit" ]; then
-          tagged_commit=$(printf '%s\n' "$remote_tags" | awk -v ref="refs/tags/$tag" '$2 == ref { print $1 }')
-        fi
+      if tagged_commit=$(git rev-parse -q --verify "refs/tags/$tag^{commit}"); then
         if [ "$tagged_commit" != "$CI_COMMIT_SHA" ]; then
           echo "$tag was already released from another commit ($tagged_commit)." >&2
           exit 1
         fi
         echo "$tag already exists on this commit: updating its release."
-      elif [ "$current_tag" != "$base_tag" ]; then
-        echo "$COMPONENT was released as $current_tag after this pipeline prepared $tag." >&2
-        exit 1
       fi
 
 .release:gitlab:

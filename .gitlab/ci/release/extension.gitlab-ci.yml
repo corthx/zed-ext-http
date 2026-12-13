@@ -1,7 +1,7 @@
 ---
 
 include:
-  - local: .gitlab/ci/release/child.gitlab-ci.yml
+  - local: .gitlab/ci/release/package.gitlab-ci.yml
 
 variables:
   COMPONENT: extension
@@ -12,4 +12,4 @@ release:publish:extension:
     - .release:publish
   needs:
     - pipeline: $PARENT_PIPELINE_ID
-      job: release:prepare:extension
+      job: release:prepare

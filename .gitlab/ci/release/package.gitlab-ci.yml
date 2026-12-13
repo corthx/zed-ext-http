@@ -12,17 +12,14 @@ stages:
   - release
 
 # A child pipeline can't be empty.
-release:summary:
+release:nothing:
   stage: release
   extends:
     - .not-interruptible
+  rules:
+    - if: '$RELEASABLE != "true"'
   needs: []
   variables:
     GIT_STRATEGY: none
   script:
-    - |
-      if [ "$RELEASABLE" = "true" ]; then
-        echo "+ $COMPONENT: $RELEASE_TAG"
-      else
-        echo "= $COMPONENT: nothing to release."
-      fi
+    - 'echo "= $COMPONENT: nothing to release."'

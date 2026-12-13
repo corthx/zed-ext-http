@@ -28,6 +28,25 @@ fi
 mise run release:changes runner 'runner/**'
 '''
 
+["release:prepare:extension"]
+description = "Compute the extension's release, from the version in extension.toml, and its notes into .release/ (creates nothing)"
+# Runner and httpyac changes reach the extension through its pin, a commit of its own.
+env = { GIT_CLIFF_EXCLUDE_PATH = "runner/** httpyac-dist/**" }
+run = '''
+set -eu
+rm -rf .release/extension.*
+mkdir -p .release
+version=$(sed -n 's/^version = "\(.*\)"/\1/p' extension.toml | head -1)
+if git rev-parse -q --verify "refs/tags/$version" > /dev/null; then
+  echo "= extension: $version is already released."
+  exit 0
+fi
+git cliff --unreleased --tag "$version" --strip all --output .release/extension.md 2> /dev/null
+echo "$version" > .release/extension.tag
+printf '\n+ extension: %s\n' "$version"
+cat .release/extension.md
+'''
+
 ["release:changes"]
 description = "Compute a component's next version and release notes from the commits touching the given paths, into .release/"
 hide = true
@@ -51,6 +70,12 @@ set +f
 set -- "$@" --tag-pattern "^$component/[0-9]"
 if [ -n "$latest_tag" ]; then set -- "$latest_tag..HEAD" "$@"; fi
 
+# Release pipelines take turns in any order: a newer one may have released this commit already.
+if [ -n "$latest_tag" ] && git merge-base --is-ancestor HEAD "$latest_tag"; then
+  echo "= $component: $latest_tag already holds this commit."
+  exit 0
+fi
+
 next_tag=$(GIT_CLIFF__BUMP__INITIAL_TAG="$component/0.1.0" git cliff "$@" --bumped-version 2>/dev/null)
 if [ "$next_tag" = "$latest_tag" ]; then
   echo "= $component: nothing to release (latest: $latest_tag)"
@@ -60,13 +85,13 @@ next_tag=${usage_tag:-$next_tag}
 
 git cliff "$@" --tag "$next_tag" --strip all --output ".release/$component.md" 2>/dev/null
 echo "$next_tag" > ".release/$component.tag"
-echo "$latest_tag" > ".release/$component.base"
 printf '\n+ %s: %s\n' "$component" "$next_tag"
 cat ".release/$component.md"
 '''
 
 ["release:bump:extension"]
 description = "Bump the extension to the version git-cliff computes from its commits, and open its release MR"
+env = { GIT_CLIFF_EXCLUDE_PATH = "runner/** httpyac-dist/**" }
 usage = 'flag "--dry-run" help="Bump the files and print the release, without committing it or opening its MR"'
 run = '''
 set -eu
@@ -86,8 +111,6 @@ if ! git rev-parse -q --verify "refs/tags/runner/$runner_version_used_by_extensi
   echo "The extension uses runner/$runner_version_used_by_extension, which isn't released." >&2
   exit 1
 fi
-# Runner and httpyac changes reach the extension through its pin, a commit of its own.
-export GIT_CLIFF_EXCLUDE_PATH="runner/** httpyac-dist/**"
 version=$(git cliff --bumped-version 2> /dev/null)
 if [ "$version" = "$(sed -n 's/^version = "\(.*\)"/\1/p' extension.toml | head -1)" ]; then
   echo "Nothing to release."
