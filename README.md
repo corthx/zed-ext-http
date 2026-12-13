@@ -3,6 +3,8 @@
 [![License](https://img.shields.io/badge/license-Apache%202.0-blue.svg)](LICENSE)
 [![GitLab](https://img.shields.io/badge/source-GitLab-orange.svg)](https://gitlab.com/corthx/zed-ext-http)
 
+![Picking an environment from the code lens, then running a request from the gutter in Zed](docs/assets/demo.gif)
+
 Developed on [GitLab](https://gitlab.com/corthx/zed-ext-http): the GitHub repository is a read-only mirror, so please
 open issues and merge requests on GitLab.
 
