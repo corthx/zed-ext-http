@@ -6,7 +6,7 @@ terraform {
   required_providers {
     gitlab = {
       source  = "gitlabhq/gitlab"
-      version = "~> 19.3"
+      version = "19.6.0"
     }
   }
 }
