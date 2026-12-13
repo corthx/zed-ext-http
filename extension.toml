@@ -1,7 +1,7 @@
 id = "http-runner"
 name = "HTTP Runner"
 description = "Run requests from .http files with a gutter button, using environments from http-client.env.json"
-version = "0.0.0"
+version = "0.1.0"
 schema_version = 1
 authors = ["Corentin Hervaud"]
 repository = "https://gitlab.com/corthx/zed-ext-http"
