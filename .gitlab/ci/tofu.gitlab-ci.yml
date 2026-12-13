@@ -4,16 +4,16 @@
 # GitLab-managed state backend (auto_define_backend → CI_JOB_TOKEN), so these
 # jobs don't use mise.
 include:
-  - component: $CI_SERVER_FQDN/components/opentofu/job-templates@4.9.0
+  - component: $CI_SERVER_FQDN/components/opentofu/job-templates@5.3.0
     inputs:
       # Keep in sync with the include tag above (Renovate bumps both together).
       # renovate: datasource=gitlab-tags depName=components/opentofu registryUrl=https://gitlab.com
-      version: "4.9.0"
+      version: "5.3.0"
       use_rootless_image: true
       # Keep in sync with mise.toml's opentofu pin, so CI plans with the same
       # OpenTofu version the lint job validates with (Renovate bumps both together).
       # renovate: datasource=github-releases depName=opentofu packageName=opentofu/opentofu
-      opentofu_version: "1.12.6"
+      opentofu_version: "1.13.11"
       auto_define_backend: true
       auto_delete_state: true
       auto_encryption: true
@@ -33,18 +33,22 @@ include:
   variables:
     GITLAB_TOKEN: $GITLAB_TOFU_PROVIDER_ROTATOR_TOKEN
 
+.module-registry-anonymous:
+  variables:
+    GITLAB_TOFU_SKIP_MODULE_REGISTRY_AUTH: "true"
+
 .plan:
-  extends: [.opentofu:plan]
+  extends: [.opentofu:plan, .module-registry-anonymous]
   stage: plan
   needs: []
 
 .apply:
-  extends: [.opentofu:apply]
+  extends: [.opentofu:apply, .module-registry-anonymous]
   stage: apply
   allow_failure: false  # blocking manual: default-branch pipeline gates on apply
 
 .destroy:
-  extends: [.opentofu:destroy]
+  extends: [.opentofu:destroy, .module-registry-anonymous]
   stage: cleanup
   needs: []
   rules:
