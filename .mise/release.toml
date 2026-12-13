@@ -71,24 +71,61 @@ cat ".release/$component.md"
 '''
 
 ["release:bump:extension"]
-description = "Bump the extension to the version git-cliff computes from its commits, for its release MR"
+description = "Bump the extension to the version git-cliff computes from its commits, and open its release MR"
+usage = 'flag "--dry-run" help="Bump the files and print the release, without committing it or opening its MR"'
 run = '''
 set -eu
-git fetch --quiet --tags --force
+if [ -n "$(git status --porcelain)" ]; then
+  echo "The working tree has changes: commit or stash them first." >&2
+  exit 1
+fi
+git fetch --quiet --tags --force origin
+default_branch=$(git ls-remote --symref origin HEAD | awk '$1 == "ref:" { sub("refs/heads/", "", $2); print $2 }')
+git fetch --quiet origin "$default_branch"
+if [ "$(git rev-parse HEAD)" != "$(git rev-parse FETCH_HEAD)" ]; then
+  echo "HEAD isn't origin/$default_branch: check it out and pull first." >&2
+  exit 1
+fi
 runner_version_used_by_extension=$(sed -n 's/^const RUNNER_VERSION: &str = "\(.*\)";/\1/p' src/lib.rs)
 if ! git rev-parse -q --verify "refs/tags/runner/$runner_version_used_by_extension" > /dev/null; then
   echo "The extension uses runner/$runner_version_used_by_extension, which isn't released." >&2
   exit 1
 fi
 # Runner and httpyac changes reach the extension through its pin, a commit of its own.
-next_extension_version=$(GIT_CLIFF_EXCLUDE_PATH="runner/** httpyac-dist/**" git cliff --bumped-version)
-if [ "$next_extension_version" = "$(sed -n 's/^version = "\(.*\)"/\1/p' extension.toml | head -1)" ]; then
+export GIT_CLIFF_EXCLUDE_PATH="runner/** httpyac-dist/**"
+version=$(git cliff --bumped-version 2> /dev/null)
+if [ "$version" = "$(sed -n 's/^version = "\(.*\)"/\1/p' extension.toml | head -1)" ]; then
   echo "Nothing to release."
   exit 0
 fi
-mise run release:set-version Cargo.toml Cargo.lock zed-http-runner "$next_extension_version"
-sed -i.bak "s/^version = \".*\"/version = \"$next_extension_version\"/" extension.toml && rm extension.toml.bak
-echo "Bumped the extension to $next_extension_version."
+notes=$(git cliff --unreleased --tag "$version" --strip all 2> /dev/null)
+title="chore(release): Release $version"
+branch="release-extension/$version"
+dry_run=${usage_dry_run:-false}
+if [ "$dry_run" != "true" ]; then
+  pending=$(git ls-remote --heads origin 'refs/heads/release-extension/*' | sed 's#.*refs/heads/##')
+  if [ -n "$pending" ]; then
+    echo "origin already has $pending: merge or close its MR first." >&2
+    exit 1
+  fi
+  if ! glab auth status > /dev/null 2>&1; then
+    echo "glab isn't logged in to GitLab: run glab auth login." >&2
+    exit 1
+  fi
+  git switch --quiet --force-create "$branch"
+fi
+mise run release:set-version Cargo.toml Cargo.lock zed-http-runner "$version"
+sed -i.bak "s/^version = \".*\"/version = \"$version\"/" extension.toml && rm extension.toml.bak
+if [ "$dry_run" = "true" ]; then
+  printf 'Bumped the extension to %s. Would commit it as "%s" on %s and open its MR, with these notes:\n\n%s\n' \
+    "$version" "$title" "$branch" "$notes"
+  exit 0
+fi
+git commit --quiet --message "$title" Cargo.toml Cargo.lock extension.toml
+git push --quiet --set-upstream origin "$branch"
+glab mr create --source-branch "$branch" --target-branch "$default_branch" --title "$title" \
+  --description "$(printf '%s\n\n/assign me\n' "$notes")" --remove-source-branch --yes
+git checkout --quiet -
 '''
 
 ["release:set-version"]

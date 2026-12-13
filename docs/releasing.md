@@ -40,11 +40,10 @@ with `mise run release:prepare:runner` (or `httpyac`).
 
 Zed's registry reads the version from `extension.toml`, so it's committed, and a person decides when to release it:
 
-1. On an up-to-date default branch, `mise run release:bump:extension` bumps the version, or says there's nothing to
-   release.
-2. Commit the bump as `chore(release): Release X.Y.Z` on the `release` branch, which the MR title lint skips, and
-   open its MR.
-3. Merging it changes `extension.toml`, which starts the extension's release.
+1. On a clean, up-to-date default branch, `mise run release:bump:extension` commits the bump on a
+   `release-extension/<version>` branch, which the MR title lint skips, and opens its MR. `--dry-run` only bumps the
+   files and prints the notes.
+2. Merging it changes `extension.toml`, which starts the extension's release.
 
 The runner it pins must be released first, or the task fails.
 

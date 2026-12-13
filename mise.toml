@@ -11,6 +11,7 @@ actionlint = "1.7.12"
 rust = { version = "1.100.1", profile = "minimal", components = "clippy,rustfmt", targets = "wasm32-wasip2" }
 bun = "1.4.5"
 git-cliff = "2.14.2"
+glab = "1.135.0"
 
 [task_config]
 includes = [
