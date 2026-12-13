@@ -1,14 +1,14 @@
 min_version = "2026.6.6"
 
 [tools]
-prek = "0.5.11"
-rumdl = "0.3.5"
-tombi = "1.11.3"
+prek = "0.6.0"
+rumdl = "0.3.11"
+tombi = "1.11.4"
 "github:owenlamont/ryl" = "0.30.0"
 opentofu = "1.12.6"
-tflint = "0.65.0"
+tflint = "0.66.0"
 actionlint = "1.7.12"
-rust = { version = "1.100.0", profile = "minimal", components = "clippy,rustfmt", targets = "wasm32-wasip2" }
+rust = { version = "1.100.1", profile = "minimal", components = "clippy,rustfmt", targets = "wasm32-wasip2" }
 bun = "1.4.5"
 git-cliff = "2.14.2"
 

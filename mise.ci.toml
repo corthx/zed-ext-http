@@ -6,7 +6,7 @@ task.run_auto_install = false
 not_found_auto_install = false
 
 [tools]
-glab = "1.131.0"
+glab = "1.135.0"
 # The C toolchain of the Linux CI image, which has none. Rust needs one even for wasm.
 zig = "0.17.1"
 "aqua:rust-cross/cargo-zigbuild" = "0.24.1"
