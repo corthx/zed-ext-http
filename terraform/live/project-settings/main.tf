@@ -21,7 +21,7 @@ provider "gitlab" {
 
 module "project_settings" {
   source  = "gitlab.com/corthx/project-settings/gitlab"
-  version = "0.0.9"
+  version = "0.0.10"
 
   project            = local.project
   name               = "zed-ext-http"
@@ -30,6 +30,16 @@ module "project_settings" {
   visibility_level   = "public"
   merge_access_level = "maintainer"
   mr_title_template  = "<type>: %%{issue_title} #%%{issue_id}"
+  standard_badges    = ["pipeline"]
+
+  custom_badges = {
+    # GitLab's release badge would show the latest runner/ or httpyac/ release.
+    extension_release = {
+      name      = "Latest release"
+      link_url  = "https://gitlab.com/%%{project_path}/-/releases"
+      image_url = "https://img.shields.io/gitlab/v/release/corthx%2Fzed-ext-http?sort=semver&label=release"
+    }
+  }
 
   features = {
     forking          = "enabled"
