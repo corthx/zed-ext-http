@@ -2,7 +2,7 @@ min_version = "2026.6.6"
 
 [tools]
 prek = "0.6.1"
-rumdl = "0.3.11"
+rumdl = "0.4.0"
 tombi = "1.11.4"
 "github:owenlamont/ryl" = "0.30.0"
 opentofu = "1.13.11"
