@@ -13,7 +13,7 @@ const BINARY: &str = "bin/http-runner";
 /// http-runner keeps its files in this directory when it finds this marker next to itself.
 const VERSION_MARKER: &str = "bin/version";
 /// The `runner/<version>` release downloaded. Renovate bumps it.
-const RUNNER_VERSION: &str = "0.1.2";
+const RUNNER_VERSION: &str = "0.1.3";
 
 struct HttpRunnerExtension;
 
