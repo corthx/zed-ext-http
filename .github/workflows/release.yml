@@ -32,7 +32,7 @@ jobs:
           retryWait: 30000
 
       - name: Create the GitHub release
-        uses: softprops/action-gh-release@v3.0.5
+        uses: softprops/action-gh-release@v3.0.6
         with:
           name: ${{ fromJSON(steps.gitlab.outputs.response).name }}
           body: ${{ fromJSON(steps.gitlab.outputs.response).description }}
