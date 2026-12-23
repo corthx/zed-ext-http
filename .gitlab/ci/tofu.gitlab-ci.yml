@@ -33,22 +33,18 @@ include:
   variables:
     GITLAB_TOKEN: $GITLAB_TOFU_PROVIDER_ROTATOR_TOKEN
 
-.module-registry-anonymous:
-  variables:
-    GITLAB_TOFU_SKIP_MODULE_REGISTRY_AUTH: "true"
-
 .plan:
-  extends: [.opentofu:plan, .module-registry-anonymous]
+  extends: [.opentofu:plan]
   stage: plan
   needs: []
 
 .apply:
-  extends: [.opentofu:apply, .module-registry-anonymous]
+  extends: [.opentofu:apply]
   stage: apply
   allow_failure: false  # blocking manual: default-branch pipeline gates on apply
 
 .destroy:
-  extends: [.opentofu:destroy, .module-registry-anonymous]
+  extends: [.opentofu:destroy]
   stage: cleanup
   needs: []
   rules:
