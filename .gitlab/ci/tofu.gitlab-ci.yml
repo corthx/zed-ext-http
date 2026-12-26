@@ -19,6 +19,7 @@ include:
       auto_encryption: true
       auto_encryption_passphrase: $TOFU_ENCRYPTION_PASSPHRASE
       post_mr_plan_comment: true
+      plan_artifacts_access: developer
       lockfile: "readonly"
 
 .gitlab-provider-auth-via-manual-token:
