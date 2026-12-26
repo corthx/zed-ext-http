@@ -8,7 +8,7 @@ not_found_auto_install = false
 [tools]
 # The C toolchain of the Linux CI image, which has none. Rust needs one even for wasm.
 zig = "0.17.1"
-"aqua:rust-cross/cargo-zigbuild" = "0.25.0"
+"aqua:rust-cross/cargo-zigbuild" = "0.25.1"
 
 [env]
 # zig's cc and ar, under the names Cargo and cc-rs look up. No ci/macos: Xcode's are used there.
