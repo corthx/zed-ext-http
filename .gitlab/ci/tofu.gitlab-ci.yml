@@ -14,6 +14,7 @@ include:
       # OpenTofu version the lint job validates with (Renovate bumps both together).
       # renovate: datasource=github-releases depName=opentofu packageName=opentofu/opentofu
       opentofu_version: "1.13.11"
+      environment_prefix: "terraform/"
       auto_define_backend: true
       auto_delete_state: true
       auto_encryption: true

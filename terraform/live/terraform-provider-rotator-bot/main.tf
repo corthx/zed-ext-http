@@ -40,7 +40,7 @@ module "bot" {
 
   ci_variable_token_name = "GITLAB_TOFU_PROVIDER_ROTATOR_TOKEN"
   # Only the terraform-provider-bot jobs authenticate with this token
-  ci_variable_token_environment_scope = "terraform-provider-bot"
+  ci_variable_token_environment_scope = "terraform/terraform-provider-bot"
   ci_variable_token_hidden            = true
   ci_variable_token_description       = "Token used by CI to authenticate the Terraform provider for the main terraform provider token rotation"
 
