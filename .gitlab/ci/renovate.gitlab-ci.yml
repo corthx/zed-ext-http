@@ -8,6 +8,9 @@ renovate:
     - .not-interruptible
     - .no-checkout
   resource_group: renovate
+  environment:
+    name: renovate
+    action: access
   needs: []
   rules:
     - !reference [".renovate:rules", rules]

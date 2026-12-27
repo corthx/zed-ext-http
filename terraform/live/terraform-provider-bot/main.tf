@@ -38,9 +38,10 @@ module "bot" {
   token_rotate_before_days       = 14
   token_rotation_expiration_days = 180
 
-  ci_variable_token_name        = "GITLAB_TOFU_PROVIDER_TOKEN"
-  ci_variable_token_hidden      = true
-  ci_variable_token_description = "Token used by CI to authenticate the Terraform provider"
+  ci_variable_token_name              = "GITLAB_TOFU_PROVIDER_TOKEN"
+  ci_variable_token_environment_scope = "terraform/*"
+  ci_variable_token_hidden            = true
+  ci_variable_token_description       = "Token used by CI to authenticate the Terraform provider"
 
   avatar_path = "${path.module}/avatar.png"
 }
