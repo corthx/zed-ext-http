@@ -205,6 +205,12 @@
       matchUpdateTypes: ["minor", "major"],
       semanticCommitType: "feat",
     },
+    // GitLab's module registry gives no release dates (renovatebot/renovate#48256).
+    {
+      matchDatasources: ["terraform-module"],
+      matchDepNames: ["gitlab.com/corthx/**"],
+      minimumReleaseAgeBehaviour: "timestamp-optional",
+    },
   ],
 
   // GitLab exposes no vulnerability alerts to Renovate, so OSV is the source.
