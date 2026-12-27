@@ -8,11 +8,12 @@ the default branch. Don't forget to add the issue number at the end of the title
 **Format:** `<type>(<scope>): <description> #<issue-number>`
 
 The title is validated by CI against this regex:
-`^(feat|fix|refactor|docs|style|perf|test|chore|security)(\([a-zA-Z0-9_-]+\))?: [A-Z].{2,71} #[0-9]+$`
+`^(feat|fix|refactor|docs|style|perf|test|chore|security)(\([a-zA-Z0-9_-]+\))?!?: [A-Z].{2,71} #[0-9]+$`
 
 Key constraints enforced by CI:
 
 - **Scope** (optional): only alphanumeric characters and hyphens — no dots, slashes, or other special characters.
+- **`!`** (optional): right before the colon, marks a breaking change, which releases a major version.
 - **Description**: must start with a capital letter and be 3–72 characters total.
 - **Issue number**: required at the end, in the form `#123`.
 
