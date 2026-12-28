@@ -15,7 +15,9 @@ resource_rules:
           labels:
             - community contribution
           comment: |
-            Thanks for opening this issue!  @corthx can you take a look and move that forward?
+            Thanks for opening this issue!
+
+            @corthx can you take a look and move that forward?
           slack: |
             New community issue from {{author}}: <{{web_url}}|{{title}}>
   merge_requests:
@@ -26,6 +28,8 @@ resource_rules:
           labels:
             - community contribution
           comment: |
-            Thanks for your contribution!  @corthx can you take a look and move that forward?
+            Thanks for your contribution!
+
+            @corthx can you take a look and move that forward?
           slack: |
             New community merge request from {{author}}: <{{web_url}}|{{title}}>
