@@ -15,8 +15,8 @@ The units fall into three kinds:
   tags and the project's own settings.
 - **Bots**: service accounts whose tokens each unit stores as a CI/CD variable for the jobs that need them. The
   terraform provider bot authenticates the GitLab provider in every unit, and a separate rotator bot rotates the
-  provider bot's own token. Every other bot serves a single job, such as posting plans on merge requests or running
-  Renovate.
+  provider bot's own token. Every other bot serves a single job, such as posting plans on merge requests, running
+  Renovate or triaging community contributions.
 - **Pipeline schedules**, one per `SCHEDULE_TASK`, such as the weekly token rotation that re-applies the bot units.
 
 GitLab manages the state: each unit has its own encrypted state, named after the unit. `backend "http" {}` stays empty
@@ -46,6 +46,17 @@ opens update merge requests from `renovate/*` branches, labeled `dependencies`. 
 Renovate keeps the provider, the `corthx/*` modules, OpenTofu and the OpenTofu CI component up to date. OpenTofu and
 the component are written twice (`mise.toml` and the component's `opentofu_version` input, the include ref and its
 `version` input): each copy carries a `# renovate:` comment, and one merge request labeled `tofu:plan` bumps both.
+
+## Community contributions (gitlab-triage)
+
+The `triage` job runs [gitlab-triage](https://gitlab.com/gitlab-org/ruby/gems/gitlab-triage) on the hourly
+`SCHEDULE_TASK=triage` schedule as the triage bot. It labels open issues and merge requests from non-members
+`community contribution` and pings the maintainer in a comment. The label also prevents a second ping, so don't remove
+it. The rules live in `.triage-policies.yml`; add `--dry-run` to the command to try a change without writing anything.
+
+The rules' `slack` action (`.gitlab/triage/slack.rb`) posts to Slack when the `TRIAGE_SLACK_WEBHOOK_URL` CI/CD
+variable holds an incoming webhook URL. Set it by hand in the GitLab UI: masked, hidden, protected and scoped to the
+`triage` environment.
 
 ## Destroying the infrastructure
 

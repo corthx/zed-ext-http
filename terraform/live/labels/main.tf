@@ -34,6 +34,11 @@ module "labels" {
       description = "Something isn't working as expected",
       color       = "#d9534f",
     },
+    # Applied by gitlab-triage (.triage-policies.yml), which fails without it.
+    "community contribution" = {
+      description = "Opened by someone outside the project",
+      color       = "#fbca04",
+    },
     "dependencies" = {
       description = "Related to dependency updates or version bumps",
       color       = "#0366d6",

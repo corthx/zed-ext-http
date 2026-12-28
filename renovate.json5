@@ -102,6 +102,13 @@
       matchUpdateTypes: ["minor", "major"],
       automerge: false,
     },
+    // .gitlab/triage/slack.rb patches its internals, which no pipeline tests:
+    // dry-run an update against a matching item before merging it.
+    {
+      matchManagers: ["custom.regex"],
+      matchDepNames: ["gitlab-triage"],
+      automerge: false,
+    },
     // Renovate looks `required_version` up among Terraform releases, but the
     // units run OpenTofu, whose versions don't follow Terraform's.
     {

@@ -41,6 +41,9 @@
 .if-schedule-renovate: &if-schedule-renovate
   if: '$CI_PIPELINE_SOURCE == "schedule" && $SCHEDULE_TASK == "renovate"'
 
+.if-schedule-triage: &if-schedule-triage
+  if: '$CI_PIPELINE_SOURCE == "schedule" && $SCHEDULE_TASK == "triage"'
+
 .if-schedule-token-rotation: &if-schedule-token-rotation
   if: '$CI_PIPELINE_SOURCE == "schedule" && $SCHEDULE_TASK == "token-rotation"'
 
@@ -144,8 +147,14 @@
 .tofu-renovate-bot-patterns: &tofu-renovate-bot-patterns
   - terraform/live/renovate-bot/**/*
 
+.tofu-triage-bot-patterns: &tofu-triage-bot-patterns
+  - terraform/live/triage-bot/**/*
+
 .tofu-pipeline-schedule-renovate-patterns: &tofu-pipeline-schedule-renovate-patterns
   - terraform/live/pipeline-schedule-renovate/**/*
+
+.tofu-pipeline-schedule-triage-patterns: &tofu-pipeline-schedule-triage-patterns
+  - terraform/live/pipeline-schedule-triage/**/*
 
 # A change to the toolchain, the lint job or a linter config re-lints the whole
 # repo: a diff-only run would skip the hooks of a tool bumped on its own.
@@ -200,6 +209,10 @@
 .renovate:rules:
   rules:
     - <<: *if-schedule-renovate
+
+.triage:rules:
+  rules:
+    - <<: *if-schedule-triage
 
 .lint:runner:macos:rules:
   rules:
@@ -383,6 +396,27 @@
     - <<: *if-manual-run
       when: manual
 
+.tofu:rules:plan:pipeline-schedule:triage:
+  rules:
+    - <<: *if-merge-request
+      changes: *tofu-pipeline-schedule-triage-patterns
+    - <<: *if-merge-request-label-tofu-plan
+    - <<: *if-merge-request-label-tofu-apply
+    - <<: *if-default-branch
+      changes: *tofu-pipeline-schedule-triage-patterns
+    - <<: *if-manual-run
+    - <<: *if-destroy-infra
+
+.tofu:rules:apply:pipeline-schedule:triage:
+  rules:
+    - <<: *if-merge-request-label-tofu-apply
+      when: manual
+    - <<: *if-default-branch
+      changes: *tofu-pipeline-schedule-triage-patterns
+      when: manual
+    - <<: *if-manual-run
+      when: manual
+
 .tofu:rules:plan:terraform-provider-bot:
   rules:
     - <<: *if-merge-request
@@ -447,6 +481,29 @@
       when: manual
     - <<: *if-default-branch
       changes: *tofu-renovate-bot-patterns
+      when: manual
+    - <<: *if-manual-run
+      when: manual
+    - <<: *if-schedule-token-rotation
+
+.tofu:rules:plan:triage-bot:
+  rules:
+    - <<: *if-merge-request
+      changes: *tofu-triage-bot-patterns
+    - <<: *if-merge-request-label-tofu-plan
+    - <<: *if-merge-request-label-tofu-apply
+    - <<: *if-default-branch
+      changes: *tofu-triage-bot-patterns
+    - <<: *if-manual-run
+    - <<: *if-destroy-infra
+    - <<: *if-schedule-token-rotation
+
+.tofu:rules:apply:triage-bot:
+  rules:
+    - <<: *if-merge-request-label-tofu-apply
+      when: manual
+    - <<: *if-default-branch
+      changes: *tofu-triage-bot-patterns
       when: manual
     - <<: *if-manual-run
       when: manual

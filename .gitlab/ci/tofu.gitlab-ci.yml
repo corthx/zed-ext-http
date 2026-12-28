@@ -76,6 +76,12 @@ include:
     GITLAB_TOFU_ROOT_DIR: terraform/live/renovate-bot
     GITLAB_TOFU_STATE_NAME: renovate-bot
 
+.unit:triage-bot:
+  extends: [.gitlab-provider-auth-via-provider-bot]
+  variables:
+    GITLAB_TOFU_ROOT_DIR: terraform/live/triage-bot
+    GITLAB_TOFU_STATE_NAME: triage-bot
+
 .unit:labels:
   extends: [.gitlab-provider-auth-via-provider-bot]
   variables:
@@ -111,6 +117,12 @@ include:
   variables:
     GITLAB_TOFU_ROOT_DIR: terraform/live/pipeline-schedule-renovate
     GITLAB_TOFU_STATE_NAME: pipeline-schedule-renovate
+
+.unit:pipeline-schedule:triage:
+  extends: [.gitlab-provider-auth-via-provider-bot]
+  variables:
+    GITLAB_TOFU_ROOT_DIR: terraform/live/pipeline-schedule-triage
+    GITLAB_TOFU_STATE_NAME: pipeline-schedule-triage
 
 # --- tofu bot ---
 plan:tofu-bot:
@@ -202,6 +214,31 @@ destroy:renovate-bot:
     # half-destroyed bot.
     - destroy:pipeline-schedule:token-rotation
     - destroy:pipeline-schedule:renovate
+
+# --- triage bot ---
+plan:triage-bot:
+  extends: [.plan, .unit:triage-bot]
+  rules:
+    - !reference [".tofu:rules:plan:triage-bot", rules]
+
+apply:triage-bot:
+  extends: [.apply, .unit:triage-bot]
+  needs:
+    - plan:triage-bot
+    # Waits for provider-bot's rotation, if any, so this job's token stays valid.
+    - job: apply:terraform-provider-bot
+      optional: true
+  rules:
+    - !reference [".tofu:rules:apply:triage-bot", rules]
+
+destroy:triage-bot:
+  extends: [.destroy, .unit:triage-bot]
+  needs:
+    # Both schedules use this bot: token-rotation re-applies it, and triage
+    # runs with its token. Destroy them first so neither runs against a
+    # half-destroyed bot.
+    - destroy:pipeline-schedule:token-rotation
+    - destroy:pipeline-schedule:triage
 
 # --- token-rotation pipeline schedule ---
 plan:pipeline-schedule:token-rotation:
@@ -326,3 +363,25 @@ apply:pipeline-schedule:renovate:
 
 destroy:pipeline-schedule:renovate:
   extends: [.destroy, .unit:pipeline-schedule:renovate]
+
+# --- triage pipeline schedule ---
+plan:pipeline-schedule:triage:
+  extends: [.plan, .unit:pipeline-schedule:triage]
+  rules:
+    - !reference [".tofu:rules:plan:pipeline-schedule:triage", rules]
+
+apply:pipeline-schedule:triage:
+  extends: [.apply, .unit:pipeline-schedule:triage]
+  needs:
+    - plan:pipeline-schedule:triage
+    # gitlab-triage fails while the label it applies doesn't exist.
+    - job: apply:labels
+      optional: true
+    # Waits for provider-bot's rotation, if any, so this job's token stays valid.
+    - job: apply:terraform-provider-bot
+      optional: true
+  rules:
+    - !reference [".tofu:rules:apply:pipeline-schedule:triage", rules]
+
+destroy:pipeline-schedule:triage:
+  extends: [.destroy, .unit:pipeline-schedule:triage]

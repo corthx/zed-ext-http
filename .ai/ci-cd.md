@@ -8,7 +8,7 @@ How this project's GitLab CI/CD configuration is organized, and the conventions 
   `.gitlab/ci/*.gitlab-ci.yml`. A new file there is included automatically; files in subdirectories are not.
 - `.gitlab/ci/global.gitlab-ci.yml` — the shared building blocks jobs extend: image, variables, tool sets, caches.
 - `.gitlab/ci/rules.gitlab-ci.yml` — the rules of every job.
-- The other files hold the jobs, grouped by concern (linting, tests, builds, OpenTofu, Renovate).
+- The other files hold the jobs, grouped by concern (linting, tests, builds, OpenTofu, Renovate, triage).
 
 ## Pipelines
 

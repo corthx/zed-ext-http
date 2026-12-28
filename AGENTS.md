@@ -62,6 +62,8 @@ mean updating the docs. The files themselves are the inventory.
 - `terraform/live/<unit>/` - OpenTofu root modules managing this project's GitLab configuration (labels, boards, bots,
   pipeline schedules), planned and applied by `.gitlab/ci/tofu.gitlab-ci.yml`. See
   [docs/infrastructure.md](docs/infrastructure.md).
+- `.triage-policies.yml` - gitlab-triage's rules, which label and comment on issues and MRs from non-members. Runs from
+  this project's pipeline on a schedule (`.gitlab/ci/triage.gitlab-ci.yml`).
 - `renovate.json5` - Renovate's update policy. Renovate runs from this project's pipeline on a schedule
   (`.gitlab/ci/renovate.gitlab-ci.yml`); when adding a second copy of a pinned version, annotate it with a
   `# renovate:` comment. See [docs/infrastructure.md](docs/infrastructure.md#dependency-updates-renovate).

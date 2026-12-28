@@ -1,0 +1,24 @@
+---
+
+triage:
+  stage: maintenance
+  extends:
+    - .default-retry
+    - .not-interruptible
+  # Not the slim flavor: gitlab-triage depends on gems with C extensions.
+  image: ruby:4.0.10
+  resource_group: triage
+  environment:
+    name: triage
+    action: access
+  needs: []
+  rules:
+    - !reference [".triage:rules", rules]
+  variables:
+    # renovate: datasource=rubygems depName=gitlab-triage
+    GITLAB_TRIAGE_VERSION: "1.61.0"
+  script:
+    - gem install gitlab-triage --version "$GITLAB_TRIAGE_VERSION" --no-document
+    - >-
+      gitlab-triage --require ./.gitlab/triage/slack.rb --token "$TRIAGE_TOKEN" --host-url "$CI_SERVER_URL"
+      --source projects --source-id "$CI_PROJECT_PATH"

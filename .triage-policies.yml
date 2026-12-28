@@ -1,0 +1,31 @@
+---
+resource_rules:
+  issues:
+    rules:
+      - name: Ping on community issues
+        conditions: &community-conditions
+          state: opened
+          author_member:
+            source: project
+            condition: not_member_of
+            source_id: corthx/zed-ext-http
+          forbidden_labels:
+            - community contribution
+        actions:
+          labels:
+            - community contribution
+          comment: |
+            Thanks for opening this issue!  @corthx can you take a look and move that forward?
+          slack: |
+            New community issue from {{author}}: <{{web_url}}|{{title}}>
+  merge_requests:
+    rules:
+      - name: Ping on community merge requests
+        conditions: *community-conditions
+        actions:
+          labels:
+            - community contribution
+          comment: |
+            Thanks for your contribution!  @corthx can you take a look and move that forward?
+          slack: |
+            New community merge request from {{author}}: <{{web_url}}|{{title}}>
