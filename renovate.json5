@@ -84,6 +84,8 @@
     {
       matchUpdateTypes: ["patch", "minor", "pin", "digest"],
       automerge: true,
+      // Rebasing can lose auto-merge, and GitLab rebases at merge time anyway.
+      rebaseWhen: "conflicted",
     },
     {
       matchUpdateTypes: ["major"],
