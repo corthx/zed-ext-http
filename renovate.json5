@@ -29,6 +29,14 @@
     minimumReleaseAge: "never",
   },
   ignoreTests: false,
+  // The `timestamp-optional` rules below let undated releases through on
+  // purpose: don't report that on every run.
+  logLevelRemap: [
+    {
+      matchMessage: "/did not have a releaseTimestamp.*timestamp-optional/",
+      newLogLevel: "debug",
+    },
+  ],
 
   rangeStrategy: "pin",
   lockFileMaintenance: {
