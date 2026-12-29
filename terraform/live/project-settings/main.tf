@@ -28,7 +28,7 @@ module "project_settings" {
   description        = "[Zed](https://zed.dev) extension for HTTP request files (`.http`). Brings syntax highlighting and editing support for HTTP requests to Zed, so you can write and keep API calls next to your code, in the same format as REST Client and the JetBrains HTTP Client."
   topics             = ["Zed", "http", "http-client", "rest-api", "rest-client", "zed-extension"]
   visibility_level   = "public"
-  merge_access_level = "maintainer"
+  merge_access_level = "developer"
   mr_title_template  = "<type>: %%{issue_title} #%%{issue_id}"
   standard_badges    = ["pipeline"]
 

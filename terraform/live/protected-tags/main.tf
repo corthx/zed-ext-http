@@ -22,5 +22,5 @@ provider "gitlab" {
 resource "gitlab_tag_protection" "all" {
   project             = local.project
   tag                 = "*"
-  create_access_level = "maintainer"
+  create_access_level = "developer"
 }

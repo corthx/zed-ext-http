@@ -54,8 +54,9 @@ The runner it pins must be released first, or the task fails.
 
 ## Who can release
 
-- Only maintainers can merge into the default branch and create tags.
-- The release jobs use `CI_JOB_TOKEN`, acting as the user whose push started the pipeline: no bot is involved.
+- Only Developers and above can merge into the default branch and create tags.
+- The release jobs use `CI_JOB_TOKEN`, acting as the user whose merge started the pipeline: the Renovate bot for the
+  updates it automerges.
 
 ## What still needs a person
 
