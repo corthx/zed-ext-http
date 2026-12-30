@@ -49,7 +49,7 @@ variables:
 # them all. entrypoint: [""] for the same reason as the default image above.
 .renovate-image:
   image:
-    name: renovate/renovate:45.48.1
+    name: renovate/renovate:45.49.6
     entrypoint: [""]
 
 # Per-job tool sets. Adding a tool to mise.toml does not make it available to a
