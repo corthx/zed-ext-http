@@ -3,7 +3,7 @@ min_version = "2026.6.6"
 [tools]
 prek = "0.6.2"
 rumdl = "0.4.3"
-tombi = "1.12.1"
+tombi = "1.12.2"
 "github:owenlamont/ryl" = "0.30.1"
 opentofu = "1.13.11"
 tflint = "0.66.0"
@@ -11,7 +11,7 @@ actionlint = "1.7.12"
 rust = { version = "1.100.1", profile = "minimal", components = "clippy,rustfmt", targets = "wasm32-wasip2" }
 bun = "1.5.0"
 git-cliff = "2.14.2"
-glab = "1.140.0"
+glab = "1.141.0"
 
 [task_config]
 includes = [
